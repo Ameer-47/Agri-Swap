@@ -20,10 +20,12 @@ services:
     plan: free
     region: oregon
     rootDir: .
-    buildCommand: pip install -r requirements.txt && npm install
+    buildCommand: pip install -r requirements.txt && npm install && npm --prefix Backend install
     startCommand: node Backend/server.js
     healthCheckPath: /api/health
     envVars:
+      - key: NODE_VERSION
+        value: 22.14.0
       - key: NODE_ENV
         value: production
       - key: PORT
@@ -35,7 +37,15 @@ services:
       - key: PYTHONIOENCODING
         value: utf-8
       - key: CORS_ORIGIN
-        value: "*"
+        value: "https://agri-swap.vercel.app"
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: JWT_EXPIRES_IN
+        value: "7d"
+      - key: GOOGLE_CLIENT_ID
+        sync: false
       # Configurable vision microservice endpoint.
       # Connects backend to dedicated ResNet50 vision microservice on Render.
       - key: VISION_INFERENCE_URL

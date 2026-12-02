@@ -16,6 +16,8 @@ if (process.env.CUSTOM_DNS === "true") {
 }
 
 const express = require("express");
+const authRoutes = require("./routes/authRoutes");
+const userDataRoutes = require("./routes/userDataRoutes");
 const priceRoutes = require("./routes/priceRoutes");
 const substitutionRoutes = require("./routes/substitutionRoutes");
 const imageRoutes = require("./routes/imageRoutes");
@@ -50,16 +52,21 @@ app.use(cors({
 
         // Allow localhost and 127.0.0.1 during local testing even if a production domain is set
         const isLocal = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
-        if (isLocal || allowedOrigins.includes(origin)) {
+        const isVercelPreview = /^https:\/\/agri-swap(-[a-z0-9-]+)?\.vercel\.app$/.test(origin);
+        if (isLocal || isVercelPreview || allowedOrigins.includes(origin)) {
             return callback(null, true);
         }
 
         return callback(new Error("CORS policy violation: Origin not allowed"), false);
     },
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
     credentials: true
 }));
 
 // Mount API routes
+app.use("/api/auth", authRoutes);
+app.use("/api/user", userDataRoutes);
 app.use("/api/prices", priceRoutes);
 app.use("/api/substitutions", substitutionRoutes);
 app.use("/api/images", imageRoutes);

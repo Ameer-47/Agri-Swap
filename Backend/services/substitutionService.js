@@ -88,15 +88,26 @@ function getPersistentDb() {
     return null;
 }
 
+function upgradeCachedSubstitutionRow(parsed, rowUnit, rowQuantity) {
+    if (!parsed || typeof parsed !== "object") return parsed;
+    const effectiveUnit = String(rowUnit || parsed?.originalFood?.unit || "kg").trim().toLowerCase();
+    const effectiveQty = Number(rowQuantity) || parsed?.originalFood?.quantity || 1;
+    const storedUnit = String(parsed?.originalFood?.unit || "kg").trim().toLowerCase();
+    if (!parsed.unitScaled && (effectiveUnit === "g" || effectiveUnit === "ml" || effectiveUnit !== storedUnit)) {
+        return scaleSubstitution(parsed, effectiveQty, effectiveUnit);
+    }
+    return parsed;
+}
+
 function getFromPersistentDb(cacheKey) {
     const db = getPersistentDb();
     if (!db) return null;
 
     try {
-        const stmt = db.prepare("SELECT data FROM substitution_query_cache WHERE cache_key = ?");
+        const stmt = db.prepare("SELECT data, quantity, unit FROM substitution_query_cache WHERE cache_key = ?");
         const row = stmt.get(cacheKey);
         if (row && row.data) {
-            const parsed = JSON.parse(row.data);
+            const parsed = upgradeCachedSubstitutionRow(JSON.parse(row.data), row.unit, row.quantity);
             parsed.fromPersistentStorage = true;
             return parsed;
         }
@@ -133,10 +144,19 @@ const PROFILE_CACHE = new Map();
 const SUB_IN_FLIGHT = new Map();
 const USER_RECS_CACHE = new Map();
 
+function getUnitToKgFactor(unit) {
+    const clean = String(unit || "kg").trim().toLowerCase();
+    return (clean === "g" || clean === "ml") ? 0.001 : 1.0;
+}
+
 function scaleSubstitution(baseData, newQty, unit) {
     if (!baseData || !baseData.success) return baseData;
+    const cleanUnit = unit || baseData.originalFood?.unit || "kg";
+    const unitScale = getUnitToKgFactor(cleanUnit);
     const origPrice = baseData.originalFood?.pricePerKg ?? baseData.originalFood?.estimatedPricePerKg;
-    const origTotal = (origPrice !== null && origPrice !== undefined) ? Math.round(origPrice * newQty * 10) / 10 : null;
+    const origTotal = (origPrice !== null && origPrice !== undefined)
+        ? Math.round(origPrice * newQty * unitScale * 10) / 10
+        : null;
 
     const scaledAlts = (baseData.alternatives || []).map((alt) => {
         const subRatio = Number(alt.substitutionRatio) || 1.0;
@@ -146,22 +166,26 @@ function scaleSubstitution(baseData, newQty, unit) {
         let savingsPct = null;
 
         if (origTotal !== null && Number(alt.alternativePricePerKg) > 0) {
-            altTotalCost = Math.round(alt.alternativePricePerKg * recQty * 10) / 10;
+            altTotalCost = Math.round(alt.alternativePricePerKg * recQty * unitScale * 10) / 10;
             savings = Math.round((origTotal - altTotalCost) * 10) / 10;
             savingsPct = origTotal > 0 ? Math.round((savings / origTotal) * 1000) / 10 : 0.0;
         }
 
-        const reasons = (alt.whyRecommended || []).map((r) => {
-            if (typeof r === "string" && r.startsWith("Estimated savings")) {
-                if (savings !== null && savings > 0) {
-                    return `Estimated savings of Rs. ${savings.toFixed(1)} (${savingsPct}% lower cost for ${recQty} ${unit})`;
+        const reasons = (alt.whyRecommended || [])
+            .map((r) => {
+                if (typeof r === "string" && r.startsWith("Estimated savings")) {
+                    if (savings !== null && savings > 0) {
+                        return `Estimated savings of Rs. ${savings.toFixed(1)} (${savingsPct}% lower cost for ${recQty} ${cleanUnit})`;
+                    }
+                    return null;
                 }
-            }
-            return r;
-        });
+                return r;
+            })
+            .filter(Boolean);
 
         return {
             ...alt,
+            unit: cleanUnit,
             recommendedQuantity: recQty,
             alternativeTotalCost: altTotalCost,
             estimatedSavings: savings,
@@ -172,9 +196,11 @@ function scaleSubstitution(baseData, newQty, unit) {
 
     return {
         ...baseData,
+        unitScaled: true,
         originalFood: {
             ...baseData.originalFood,
             quantity: newQty,
+            unit: cleanUnit,
             totalCost: origTotal,
             totalEstimatedCost: origTotal
         },
@@ -187,11 +213,11 @@ function preloadSubstitutions() {
     if (!db) return;
 
     try {
-        const rows = db.prepare("SELECT cache_key, data FROM substitution_query_cache ORDER BY updated_at DESC LIMIT 300").all();
+        const rows = db.prepare("SELECT cache_key, data, quantity, unit FROM substitution_query_cache ORDER BY updated_at DESC LIMIT 300").all();
         let loaded = 0;
         for (const r of rows) {
             if (r.cache_key && r.data) {
-                const parsed = JSON.parse(r.data);
+                const parsed = upgradeCachedSubstitutionRow(JSON.parse(r.data), r.unit, r.quantity);
                 SUBSTITUTION_CACHE.set(r.cache_key, parsed);
                 if (parsed.originalFood && parsed.preference) {
                     const profKey = `${String(parsed.originalFood.name).trim().toLowerCase()}_${String(parsed.originalFood.unit || "kg").trim().toLowerCase()}_${String(parsed.preference).trim().toLowerCase()}`;
@@ -253,10 +279,11 @@ async function getFoodSubstitutions({ food, quantity = 1, unit = "kg", preferenc
     const db = getPersistentDb();
     if (db) {
         try {
-            const row = db.prepare("SELECT data FROM substitution_query_cache WHERE LOWER(food) = ? AND LOWER(preference) = ? LIMIT 1").get(cleanFood, cleanPref);
+            const row = db.prepare("SELECT data, quantity, unit FROM substitution_query_cache WHERE LOWER(food) = ? AND LOWER(preference) = ? LIMIT 1").get(cleanFood, cleanPref);
             if (row && row.data) {
-                const baseParsed = JSON.parse(row.data);
-                PROFILE_CACHE.set(profKey, baseParsed);
+                const baseParsed = upgradeCachedSubstitutionRow(JSON.parse(row.data), row.unit, row.quantity);
+                const baseProfKey = `${cleanFood}_${String(baseParsed.originalFood?.unit || "kg").trim().toLowerCase()}_${cleanPref}`;
+                PROFILE_CACHE.set(baseProfKey, baseParsed);
                 const scaled = scaleSubstitution(baseParsed, cleanQty, unit);
                 SUBSTITUTION_CACHE.set(key, scaled);
                 writeToPersistentDb(key, scaled, food, quantity, unit, preference);

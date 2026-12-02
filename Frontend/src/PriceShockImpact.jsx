@@ -263,15 +263,23 @@ function PriceShockImpact({
   basket = [],
   monthlyBudget = 5000,
   isActive = true,
+  initialPreferences = null,
+  onPreferencesChange,
   onNavigate,
   onNavigateToSubstitution,
   onNavigateToPrices
 }) {
-  // Horizon selection: 7 or 30 days (supported by LSTM)
-  const [horizon, setHorizon] = useState(7);
+  // Horizon selection: 7 or 30 days (persisted per authenticated user)
+  const [horizon, setHorizon] = useState(() => (initialPreferences?.shockHorizonDays === 30 ? 30 : 7));
 
-  // Substitution preference (defaults to balanced)
-  const [subPreference] = useState("balanced");
+  // Substitution preference synced with user's persisted food preference strategy
+  const subPreference = initialPreferences?.substitutionStrategy || "balanced";
+
+  useEffect(() => {
+    if (initialPreferences?.shockHorizonDays === 7 || initialPreferences?.shockHorizonDays === 30) {
+      setHorizon(initialPreferences.shockHorizonDays);
+    }
+  }, [initialPreferences?.shockHorizonDays]);
 
   // View switch: "overview" (Impact Cards) vs "substitution" (Whole-Basket Savings Matrix)
   const [activeTab, setActiveTab] = useState("overview");
@@ -338,6 +346,9 @@ function PriceShockImpact({
     }
     if (cleanUnit === "g") {
       return 0.1;
+    }
+    if (cleanUnit === "ml") {
+      return 0.08;
     }
     // Default kg
     if (cleanName.includes("rice")) return 65;
@@ -647,6 +658,9 @@ function PriceShockImpact({
     return basket.map((item) => {
       const monthlyQty = parseMonthlyUsage(item);
       const unit = (item.unit || "kg").trim();
+      const cleanUnit = unit.toLowerCase();
+      const isPieceUnit = cleanUnit === "pieces";
+      const kgToItemFactor = (cleanUnit === "g" || cleanUnit === "ml") ? 0.001 : 1;
       const lstmRes = lstmData[`${item.id}_${horizon}`];
       const timelineRes = timelineData[item.id];
 
@@ -665,10 +679,10 @@ function PriceShockImpact({
       const effectiveLstm = cachedLstm || lstmRes;
       const isLoadingForecast = Boolean(lstmCommodity && loadingItems[item.id] && !effectiveLstm);
 
-      if (effectiveLstm && effectiveLstm.success && effectiveLstm.forecastAvailable && effectiveLstm.currentPrice > 0) {
-        // LSTM modal prices are quoted in ₹ / Quintal. Convert to ₹ / kg (1 Quintal = 100 kg)
-        baselineUnitPrice = round(effectiveLstm.currentPrice / 100, 2);
-        scenarioUnitPrice = round(effectiveLstm.predictedPrice / 100, 2);
+      if (!isPieceUnit && effectiveLstm && effectiveLstm.success && effectiveLstm.forecastAvailable && effectiveLstm.currentPrice > 0) {
+        // LSTM modal prices are quoted in ₹ / Quintal (100 kg). Convert to item's unit (kg, litre, g, or ml)
+        baselineUnitPrice = round((effectiveLstm.currentPrice / 100) * kgToItemFactor, 4);
+        scenarioUnitPrice = round((effectiveLstm.predictedPrice / 100) * kgToItemFactor, 4);
         priceChangePercent = effectiveLstm.priceChangePercent || 0;
         riskLevel = effectiveLstm.riskLevel || "Medium";
         riskScore = effectiveLstm.riskScore || 35;
@@ -677,11 +691,11 @@ function PriceShockImpact({
         isPriced = true;
       }
       // If it is an LSTM commodity currently waiting on model inference, do not display fake 0% change
-      else if (isLoadingForecast) {
+      else if (!isPieceUnit && isLoadingForecast) {
         const itemEstimatedRate = Number(item.estimatedPrice) > 0
           ? Number(item.estimatedPrice)
           : getFallbackUnitRate(item.name, unit);
-        baselineUnitPrice = round(itemEstimatedRate, 2);
+        baselineUnitPrice = round(itemEstimatedRate, 4);
         scenarioUnitPrice = null;
         priceChangePercent = null;
         riskLevel = "Calculating";
@@ -691,8 +705,8 @@ function PriceShockImpact({
         isPriced = true;
       }
       // 2. Check Historical Mandi Parquet Timeline (DuckDB)
-      else if (timelineRes && timelineRes.success && timelineRes.currentPrice > 0) {
-        baselineUnitPrice = round(timelineRes.currentPrice / 100, 2);
+      else if (!isPieceUnit && timelineRes && timelineRes.success && timelineRes.currentPrice > 0) {
+        baselineUnitPrice = round((timelineRes.currentPrice / 100) * kgToItemFactor, 4);
         scenarioUnitPrice = baselineUnitPrice;
         priceChangePercent = 0;
         priceSource = "Recent Market Price";
@@ -708,7 +722,7 @@ function PriceShockImpact({
           : getFallbackUnitRate(item.name, unit);
 
         if (Number.isFinite(itemEstimatedRate) && itemEstimatedRate > 0) {
-          baselineUnitPrice = round(itemEstimatedRate, 2);
+          baselineUnitPrice = round(itemEstimatedRate, 4);
           scenarioUnitPrice = baselineUnitPrice;
           priceChangePercent = 0;
           priceSource = "Estimated Grocery Rate";
@@ -755,9 +769,9 @@ function PriceShockImpact({
         const subRatio = Number(topAlt.substitutionRatio) || 1.0;
         subMonthlyQty = round(monthlyQty * subRatio, 2);
 
-        // If the alternative has a valid price per kg in the substitution dataset
-        if (Number(topAlt.alternativePricePerKg) > 0 && scenarioMonthlyCost !== null) {
-          const altRate = Number(topAlt.alternativePricePerKg);
+        // If the alternative has a valid per-kg rate in the substitution dataset (and unit is weight/volume comparable)
+        if (!isPieceUnit && Number(topAlt.alternativePricePerKg) > 0 && scenarioMonthlyCost !== null) {
+          const altRate = Number(topAlt.alternativePricePerKg) * kgToItemFactor;
           subMonthlyCost = round(altRate * subMonthlyQty, 1);
           subMonthlySavings = round(scenarioMonthlyCost - subMonthlyCost, 1);
           hasValidSub = true;
@@ -916,14 +930,20 @@ function PriceShockImpact({
               <button
                 type="button"
                 className={`control-segmented-btn ${horizon === 7 ? "active" : ""}`}
-                onClick={() => setHorizon(7)}
+                onClick={() => {
+                  setHorizon(7);
+                  onPreferencesChange?.({ shockHorizonDays: 7 });
+                }}
               >
                 Next 7 Days
               </button>
               <button
                 type="button"
                 className={`control-segmented-btn ${horizon === 30 ? "active" : ""}`}
-                onClick={() => setHorizon(30)}
+                onClick={() => {
+                  setHorizon(30);
+                  onPreferencesChange?.({ shockHorizonDays: 30 });
+                }}
               >
                 Next 30 Days
               </button>

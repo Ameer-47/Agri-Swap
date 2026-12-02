@@ -618,14 +618,37 @@ function CustomDropdown({
   );
 }
 
-function PriceAnalyticsMain({ initialCommodity = "Tomato", onNavigateToShock } = {}) {
-  // 1. Search & Filter States
-  const [selectedCommodity, setSelectedCommodity] = useState(initialCommodity || "Tomato");
+function PriceAnalyticsMain({
+  initialCommodity = "Tomato",
+  initialPreferences = null,
+  onPreferencesChange,
+  onRecordHistory,
+  onNavigateToShock
+} = {}) {
+  // 1. Search & Filter States (initialized from user's persisted preferences)
+  const [selectedCommodity, setSelectedCommodity] = useState(
+    initialCommodity || initialPreferences?.preferredCommodity || "Tomato"
+  );
   const [commoditySearch, setCommoditySearch] = useState("");
-  const [filterState, setFilterState] = useState("All");
-  const [filterDistrict, setFilterDistrict] = useState("All");
-  const [filterMarket, setFilterMarket] = useState("All");
-  const [dateRange, setDateRange] = useState("30d");
+  const [filterState, setFilterState] = useState(initialPreferences?.preferredState || "All");
+  const [filterDistrict, setFilterDistrict] = useState(initialPreferences?.preferredDistrict || "All");
+  const [filterMarket, setFilterMarket] = useState(initialPreferences?.preferredMarket || "All");
+  const [dateRange, setDateRange] = useState(initialPreferences?.priceDateRange || "30d");
+
+  useEffect(() => {
+    if (!initialPreferences) return;
+    if (initialPreferences.preferredState) setFilterState(initialPreferences.preferredState);
+    if (initialPreferences.preferredDistrict) setFilterDistrict(initialPreferences.preferredDistrict);
+    if (initialPreferences.preferredMarket) setFilterMarket(initialPreferences.preferredMarket);
+    if (initialPreferences.priceDateRange) setDateRange(initialPreferences.priceDateRange);
+    if (initialPreferences.pricePredictionPeriod) setPredictionPeriod(initialPreferences.pricePredictionPeriod);
+  }, [
+    initialPreferences?.preferredState,
+    initialPreferences?.preferredDistrict,
+    initialPreferences?.preferredMarket,
+    initialPreferences?.priceDateRange,
+    initialPreferences?.pricePredictionPeriod
+  ]);
 
   // Dynamic Location Options from Backend API (derived from cleaned price dataset)
   const [availableStates, setAvailableStates] = useState(() => LOCATION_CACHE.get("all_states") || []);
@@ -753,17 +776,27 @@ function PriceAnalyticsMain({ initialCommodity = "Tomato", onNavigateToShock } =
     setFilterDistrict("All");
     setFilterMarket("All");
     setCurrentPage(1);
+    onPreferencesChange?.({
+      preferredState: newState,
+      preferredDistrict: "All",
+      preferredMarket: "All"
+    });
   };
 
   const handleDistrictChange = (newDistrict) => {
     setFilterDistrict(newDistrict);
     setFilterMarket("All");
     setCurrentPage(1);
+    onPreferencesChange?.({
+      preferredDistrict: newDistrict,
+      preferredMarket: "All"
+    });
   };
 
   const handleMarketChange = (newMarket) => {
     setFilterMarket(newMarket);
     setCurrentPage(1);
+    onPreferencesChange?.({ preferredMarket: newMarket });
   };
 
   // Ensure dropdown opens downwards and is not clipped by viewport boundaries
@@ -874,7 +907,9 @@ function PriceAnalyticsMain({ initialCommodity = "Tomato", onNavigateToShock } =
   ], []);
 
   // 2. LSTM Prediction States
-  const [predictionPeriod, setPredictionPeriod] = useState("7d"); // "7d" or "30d"
+  const [predictionPeriod, setPredictionPeriod] = useState(
+    initialPreferences?.pricePredictionPeriod || "7d"
+  ); // "7d" or "30d"
 
   // 3. Table States (Backed by Real Cleaned Dataset API)
   const [tableSearch, setTableSearch] = useState("");
@@ -1609,6 +1644,12 @@ function PriceAnalyticsMain({ initialCommodity = "Tomato", onNavigateToShock } =
     setDateRange("30d");
     setTableSearch("");
     setCurrentPage(1);
+    onPreferencesChange?.({
+      preferredState: "All",
+      preferredDistrict: "All",
+      preferredMarket: "All",
+      priceDateRange: "30d"
+    });
   };
 
   // Sorting Handler
@@ -1804,6 +1845,8 @@ function PriceAnalyticsMain({ initialCommodity = "Tomato", onNavigateToShock } =
                 value={selectedCommodity}
                 onChange={(val) => {
                   setSelectedCommodity(val);
+                  onPreferencesChange?.({ preferredCommodity: val });
+                  onRecordHistory?.({ feature: "price_analytics", query: val, detail: filterState !== "All" ? filterState : "All markets" });
                   handleResetFilters();
                 }}
                 options={commodityOptions}
@@ -1872,6 +1915,7 @@ function PriceAnalyticsMain({ initialCommodity = "Tomato", onNavigateToShock } =
                 onChange={(val) => {
                   setDateRange(val);
                   setCurrentPage(1);
+                  onPreferencesChange?.({ priceDateRange: val });
                 }}
                 options={dateRangeOptions}
                 alignRight={true}
@@ -2330,14 +2374,20 @@ function PriceAnalyticsMain({ initialCommodity = "Tomato", onNavigateToShock } =
               <button
                 type="button"
                 className={`pa-tab-btn ${predictionPeriod === "7d" ? "active" : ""}`}
-                onClick={() => setPredictionPeriod("7d")}
+                onClick={() => {
+                  setPredictionPeriod("7d");
+                  onPreferencesChange?.({ pricePredictionPeriod: "7d" });
+                }}
               >
                 7-Day Forecast
               </button>
               <button
                 type="button"
                 className={`pa-tab-btn ${predictionPeriod === "30d" ? "active" : ""}`}
-                onClick={() => setPredictionPeriod("30d")}
+                onClick={() => {
+                  setPredictionPeriod("30d");
+                  onPreferencesChange?.({ pricePredictionPeriod: "30d" });
+                }}
               >
                 30-Day Forecast
               </button>

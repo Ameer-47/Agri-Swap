@@ -1,15 +1,9 @@
 const express = require("express");
 const multer = require("multer");
 const path = require("path");
-const fs = require("fs");
 const { predictFoodImage, getVisionStatus, checkVisionHealth } = require("../services/imageService");
 
 const router = express.Router();
-
-const uploadDir = path.join(__dirname, "../uploads");
-if (!fs.existsSync(uploadDir)) {
-    fs.mkdirSync(uploadDir, { recursive: true });
-}
 
 const ALLOWED_MIME_TYPES = new Set([
     "image/jpeg",
@@ -97,7 +91,8 @@ router.post("/", (req, res, next) => {
             );
             const httpStatus = result.httpStatus || (isServiceIssue ? 503 : 422);
             if (isServiceIssue) {
-                res.set("Retry-After", "5");
+                const retryAfter = result.retryAfterSec || (result.status === "service_waking" ? 8 : 5);
+                res.set("Retry-After", String(retryAfter));
             }
             return res.status(httpStatus).json(result);
         }

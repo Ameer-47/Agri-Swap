@@ -379,17 +379,50 @@ function CustomDropdown({
 }
 
 export default function FoodSubstitution({
+  userKey,
   onAddToBasket,
   onNavigateToPrices,
   onNavigateToShock,
-  initialFood = "Tomato"
+  initialFood = "Tomato",
+  initialPreferences = null,
+  onPreferencesChange,
+  onSaveSubstitution,
+  onRecordHistory
 }) {
-  // Query Form State
-  const [selectedFood, setSelectedFood] = useState(initialFood || "Tomato");
+  // Query Form State (initialized from authenticated user's persisted preferences)
+  const [selectedFood, setSelectedFood] = useState(initialFood || initialPreferences?.preferredCommodity || "Tomato");
   const [customFoodInput, setCustomFoodInput] = useState("");
   const [quantity, setQuantity] = useState(3);
-  const [unit, setUnit] = useState("kg");
-  const [preference, setPreference] = useState("balanced");
+  const [unit, setUnit] = useState(initialPreferences?.substitutionUnit || "kg");
+  const [preference, setPreference] = useState(initialPreferences?.substitutionStrategy || "balanced");
+
+  // Clear per-user substitution cache whenever authenticated user changes
+  useEffect(() => {
+    SUB_DATA_CACHE.clear();
+    SUB_IN_FLIGHT.clear();
+  }, [userKey]);
+
+  // Hydrate substitution preferences once user data resolves from MongoDB
+  useEffect(() => {
+    if (!initialPreferences) return;
+    if (initialPreferences.substitutionStrategy) {
+      setPreference(initialPreferences.substitutionStrategy);
+    }
+    if (initialPreferences.substitutionUnit) {
+      setUnit(initialPreferences.substitutionUnit);
+    }
+    if (initialPreferences.substitutionSortBy) {
+      setSortBy(initialPreferences.substitutionSortBy);
+    }
+    if (initialPreferences.substitutionAvailability) {
+      setAvailabilityFilter(initialPreferences.substitutionAvailability);
+    }
+  }, [
+    initialPreferences?.substitutionStrategy,
+    initialPreferences?.substitutionUnit,
+    initialPreferences?.substitutionSortBy,
+    initialPreferences?.substitutionAvailability
+  ]);
 
   // Ensure dropdown opens downwards and is not clipped by viewport boundaries
   const handleDropdownFocus = (e) => {
@@ -444,8 +477,8 @@ export default function FoodSubstitution({
   const [error, setError] = useState("");
 
   // Toolbar Filters
-  const [sortBy, setSortBy] = useState("score");
-  const [availabilityFilter, setAvailabilityFilter] = useState("all");
+  const [sortBy, setSortBy] = useState(initialPreferences?.substitutionSortBy || "score");
+  const [availabilityFilter, setAvailabilityFilter] = useState(initialPreferences?.substitutionAvailability || "all");
   const [searchFilter, setSearchFilter] = useState("");
 
   // Comparison Modal State
@@ -574,6 +607,8 @@ export default function FoodSubstitution({
   // Handle Quick Select Chip Click
   const handleQuickChipClick = (foodName) => {
     setSelectedFood(foodName);
+    onPreferencesChange?.({ preferredCommodity: foodName });
+    onRecordHistory?.({ feature: "substitution", query: foodName, detail: `${quantity} ${unit} (${preference})` });
     fetchSubstitutions(foodName, quantity, unit, preference);
   };
 
@@ -618,6 +653,19 @@ export default function FoodSubstitution({
     const qty = alt.recommendedQuantity ?? 1;
     const itemUnit = alt.unit || "kg";
     const estPrice = alt.alternativePricePerKg ?? null;
+
+    if (onSaveSubstitution) {
+      onSaveSubstitution({
+        originalFood: resultData?.originalFood?.name || selectedFood,
+        alternative: alt.alternative,
+        quantity: qty,
+        unit: itemUnit,
+        preference,
+        ratio: alt.substitutionRatio,
+        matchScore: alt.matchScore,
+        estimatedSavings: alt.estimatedSavings
+      });
+    }
 
     if (onAddToBasket) {
       onAddToBasket({
@@ -731,7 +779,11 @@ export default function FoodSubstitution({
               value={unit}
               onMouseDown={handleDropdownFocus}
               onFocus={handleDropdownFocus}
-              onChange={(e) => setUnit(e.target.value)}
+              onChange={(e) => {
+                const nextUnit = e.target.value;
+                setUnit(nextUnit);
+                onPreferencesChange?.({ substitutionUnit: nextUnit });
+              }}
             >
               <option value="kg">kg (Kilograms)</option>
               <option value="g">g (Grams)</option>
@@ -752,6 +804,7 @@ export default function FoodSubstitution({
                 className={`pref-strategy-btn pref-${opt.id} ${preference === opt.id ? "active" : ""}`}
                 onClick={() => {
                   setPreference(opt.id);
+                  onPreferencesChange?.({ substitutionStrategy: opt.id });
                   fetchSubstitutions(selectedFood, quantity, unit, opt.id);
                 }}
               >
@@ -767,7 +820,11 @@ export default function FoodSubstitution({
           <button
             type="button"
             className="sub-primary-btn"
-            onClick={() => fetchSubstitutions(selectedFood, quantity, unit, preference)}
+            onClick={() => {
+              onPreferencesChange?.({ preferredCommodity: selectedFood });
+              onRecordHistory?.({ feature: "substitution", query: selectedFood, detail: `${quantity} ${unit} (${preference})` });
+              fetchSubstitutions(selectedFood, quantity, unit, preference);
+            }}
             disabled={loading}
           >
             {loading ? "Finding Food Swaps..." : "Find Food Swaps"} <IconArrowRight />
@@ -920,7 +977,11 @@ export default function FoodSubstitution({
                   value={sortBy}
                   onMouseDown={handleDropdownFocus}
                   onFocus={handleDropdownFocus}
-                  onChange={(e) => setSortBy(e.target.value)}
+                  onChange={(e) => {
+                    const nextSort = e.target.value;
+                    setSortBy(nextSort);
+                    onPreferencesChange?.({ substitutionSortBy: nextSort });
+                  }}
                 >
                   <option value="score">Best Overall Match</option>
                   <option value="savings">Save Most Money (₹)</option>
@@ -936,7 +997,11 @@ export default function FoodSubstitution({
                   value={availabilityFilter}
                   onMouseDown={handleDropdownFocus}
                   onFocus={handleDropdownFocus}
-                  onChange={(e) => setAvailabilityFilter(e.target.value)}
+                  onChange={(e) => {
+                    const nextAvail = e.target.value;
+                    setAvailabilityFilter(nextAvail);
+                    onPreferencesChange?.({ substitutionAvailability: nextAvail });
+                  }}
                 >
                   <option value="all">All Foods</option>
                   <option value="high">Easy to Find Only</option>

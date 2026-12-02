@@ -20,6 +20,39 @@ const DEFAULT_PRODUCTION_VISION_URL = "https://agri-swap-vision.onrender.com";
 const DEFAULT_TIMEOUT_MS = 35000; // 35s allows for cloud cold-boot spinup on Render free tier
 const RETRYABLE_HTTP_STATUSES = new Set([502, 503, 504, 520, 521, 522, 523, 524]);
 
+const DEFAULT_RETRY_CONFIG = {
+    maxAttempts: 4,                  // Total attempts: 1 initial + up to 3 retries
+    initialDelayMs: 2500,            // 2.5s initial backoff
+    backoffMultiplier: 2.0,          // Exponential multiplier: 2.5s -> 5.0s -> 10.0s
+    maxDelayMs: 10000,               // 10s max delay per backoff step
+    minAttemptBudgetMs: 5000,        // 5s minimum remaining ms to justify starting a new attempt
+    perAttemptTimeoutMs: 12000       // Max timeout for an individual HTTP attempt
+};
+
+function getRetryConfig() {
+    const rawAttempts = parseInt(process.env.VISION_MAX_RETRIES, 10);
+    const rawInitialDelay = parseInt(process.env.VISION_INITIAL_RETRY_DELAY_MS, 10);
+    const rawMaxDelay = parseInt(process.env.VISION_MAX_RETRY_DELAY_MS, 10);
+    const rawMinBudget = parseInt(process.env.VISION_MIN_ATTEMPT_BUDGET_MS, 10);
+    const rawPerAttempt = parseInt(process.env.VISION_PER_ATTEMPT_TIMEOUT_MS, 10);
+
+    return {
+        maxAttempts: Number.isFinite(rawAttempts) && rawAttempts >= 1 ? rawAttempts : DEFAULT_RETRY_CONFIG.maxAttempts,
+        initialDelayMs: Number.isFinite(rawInitialDelay) && rawInitialDelay > 0 ? rawInitialDelay : DEFAULT_RETRY_CONFIG.initialDelayMs,
+        backoffMultiplier: DEFAULT_RETRY_CONFIG.backoffMultiplier,
+        maxDelayMs: Number.isFinite(rawMaxDelay) && rawMaxDelay > 0 ? rawMaxDelay : DEFAULT_RETRY_CONFIG.maxDelayMs,
+        minAttemptBudgetMs: Number.isFinite(rawMinBudget) && rawMinBudget > 0 ? rawMinBudget : DEFAULT_RETRY_CONFIG.minAttemptBudgetMs,
+        perAttemptTimeoutMs: Number.isFinite(rawPerAttempt) && rawPerAttempt > 0 ? rawPerAttempt : DEFAULT_RETRY_CONFIG.perAttemptTimeoutMs
+    };
+}
+
+function calculateBackoffDelay(attemptNumber, config = DEFAULT_RETRY_CONFIG) {
+    if (!attemptNumber || attemptNumber <= 1) return config.initialDelayMs;
+    const factor = Math.pow(config.backoffMultiplier, attemptNumber - 1);
+    const rawDelay = config.initialDelayMs * factor;
+    return Math.min(config.maxDelayMs, Math.round(rawDelay));
+}
+
 /**
  * Normalizes and sanitizes vision service URL.
  * Automatically removes trailing slashes and any appended '/predict' or '/predict/'
@@ -90,7 +123,7 @@ function parseResponseSafely(responseText, response) {
 /**
  * Executes a single HTTP POST inference attempt with safety checks.
  */
-async function postInferenceAttempt(fileBuffer, fileName, mimeType, inferenceUrl, timeoutMs) {
+async function postInferenceAttempt(fileBuffer, fileName, mimeType, inferenceUrl, timeoutMs, fetchFn = fetch) {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
@@ -100,7 +133,7 @@ async function postInferenceAttempt(fileBuffer, fileName, mimeType, inferenceUrl
         formData.append("image", blob, fileName);
 
         const targetEndpoint = `${inferenceUrl}/predict`;
-        const response = await fetch(targetEndpoint, {
+        const response = await fetchFn(targetEndpoint, {
             method: "POST",
             body: formData,
             signal: controller.signal
@@ -183,7 +216,7 @@ async function postInferenceAttempt(fileBuffer, fileName, mimeType, inferenceUrl
                 retryable: true,
                 status: "inference_timeout",
                 httpStatus: 504,
-                message: `Image recognition timed out after ${Math.round(timeoutMs / 1000)}s. The vision service may still be waking up — please try again in a few seconds, or select your food in Option B.`,
+                message: `Image recognition attempt timed out (${Math.round(timeoutMs / 1000)}s). The vision service may still be waking up — please try again in a few seconds, or select your food in Option B.`,
                 error: `Inference timeout (${timeoutMs}ms)`
             };
         }
@@ -221,7 +254,7 @@ async function postInferenceAttempt(fileBuffer, fileName, mimeType, inferenceUrl
  * @param {string} imagePath - Absolute path to temporary uploaded file on disk.
  * @returns {Promise<object>} Prediction outcome or friendly error descriptor.
  */
-async function predictFoodImage(imageInput, customFileName, customMimeType) {
+async function predictFoodImage(imageInput, customFileName, customMimeType, options = {}) {
     const inferenceUrl = getInferenceUrl();
 
     if (!inferenceUrl) {
@@ -268,31 +301,100 @@ async function predictFoodImage(imageInput, customFileName, customMimeType) {
         };
     }
 
-    const timeoutMs = getTimeoutMs();
+    const retryConfig = options.retryConfig || getRetryConfig();
+    const totalBudgetMs = Number.isFinite(options.totalTimeoutMs) && options.totalTimeoutMs > 0
+        ? options.totalTimeoutMs
+        : getTimeoutMs();
+    const fetchFn = options.fetchFn || fetch;
+    const sleepFn = options.sleepFn || ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
 
-    // Attempt 1: Initial prediction
-    const attempt1 = await postInferenceAttempt(fileBuffer, fileName, mimeType, inferenceUrl, timeoutMs);
-    if (attempt1.success) {
-        return attempt1;
-    }
+    const startTime = Date.now();
+    const deadline = startTime + totalBudgetMs;
 
-    // Bounded retry: exactly 1 retry for transient/waking errors after a short backoff (2.5s)
-    if (attempt1.retryable) {
-        console.warn(`[Vision Service] Inference attempt 1 failed (${attempt1.status}: ${attempt1.error}). Retrying once after 2500ms backoff...`);
-        await new Promise((resolve) => setTimeout(resolve, 2500));
+    let lastResult = null;
+    let attempt = 0;
 
-        // Attempt 2: Bounded 1-shot retry
-        const attempt2 = await postInferenceAttempt(fileBuffer, fileName, mimeType, inferenceUrl, timeoutMs);
-        if (attempt2.success) {
-            console.log("[Vision Service] Inference retry attempt 2 succeeded.");
-            return attempt2;
+    while (attempt < retryConfig.maxAttempts) {
+        const now = Date.now();
+        const remainingBudget = deadline - now;
+
+        // Never start an attempt unless enough time remains for the configured minimum attempt budget
+        if (remainingBudget < retryConfig.minAttemptBudgetMs) {
+            console.warn(`[Vision Service] Insufficient budget remaining (${remainingBudget}ms < ${retryConfig.minAttemptBudgetMs}ms) for attempt ${attempt + 1}/${retryConfig.maxAttempts}. Terminating retries.`);
+            break;
         }
-        console.warn(`[Vision Service] Inference retry attempt 2 failed (${attempt2.status}: ${attempt2.error}). Returning safe error.`);
-        return attempt2;
+
+        attempt++;
+
+        // Bound individual attempt timeout strictly by remaining budget, leaving a cushion for abort/event loop cleanup
+        const bufferMs = remainingBudget > 500 ? 100 : 0;
+        const perAttemptTimeout = Math.min(retryConfig.perAttemptTimeoutMs, Math.max(1, remainingBudget - bufferMs));
+
+        lastResult = await postInferenceAttempt(fileBuffer, fileName, mimeType, inferenceUrl, perAttemptTimeout, fetchFn);
+
+        if (lastResult.success) {
+            if (attempt > 1) {
+                console.log(`[Vision Service] Inference attempt ${attempt} succeeded after cold-start recovery.`);
+            }
+            lastResult.attempts = attempt;
+            return lastResult;
+        }
+
+        // Non-retryable errors (400 Bad Request, 422 Unprocessable, invalid file, etc.) exit immediately!
+        if (!lastResult.retryable) {
+            lastResult.attempts = attempt;
+            return lastResult;
+        }
+
+        // If we reached max attempts, do not sleep
+        if (attempt >= retryConfig.maxAttempts) {
+            break;
+        }
+
+        // Calculate next exponential backoff delay
+        const delayMs = calculateBackoffDelay(attempt, retryConfig);
+
+        // Check if there is enough budget left after delay to justify waiting
+        const remainingAfterDelay = deadline - (Date.now() + delayMs);
+        if (remainingAfterDelay < retryConfig.minAttemptBudgetMs) {
+            console.warn(`[Vision Service] Remaining time after ${delayMs}ms delay (${remainingAfterDelay}ms) is less than minAttemptBudgetMs (${retryConfig.minAttemptBudgetMs}ms). Terminating retries.`);
+            break;
+        }
+
+        console.warn(`[Vision Service] Inference attempt ${attempt} failed (${lastResult.status}: ${lastResult.error || lastResult.message}). Backing off for ${delayMs}ms before attempt ${attempt + 1}/${retryConfig.maxAttempts}...`);
+
+        await sleepFn(delayMs);
     }
 
-    // Non-retryable error (e.g. invalid file, 400 bad request) returned immediately
-    return attempt1;
+    const totalElapsedMs = Date.now() - startTime;
+    const totalElapsedSec = Math.max(1, Math.round(totalElapsedMs / 1000));
+    const configuredLimitSec = Math.max(1, Math.round(totalBudgetMs / 1000));
+
+    if (!lastResult) {
+        return {
+            success: false,
+            retryable: true,
+            status: "inference_timeout",
+            httpStatus: 504,
+            attempts: 0,
+            elapsedMs: totalElapsedMs,
+            retryAfterSec: 8,
+            message: `Image recognition could not be started within the configured time budget (${totalBudgetMs}ms). Please try again in a few moments, or choose your food in Option B.`,
+            error: `Insufficient time budget (${totalBudgetMs}ms) to execute initial attempt`
+        };
+    }
+
+    lastResult.attempts = attempt;
+    lastResult.elapsedMs = totalElapsedMs;
+    lastResult.retryAfterSec = lastResult.retryAfterSec || 8;
+
+    // Harmonize timeout message with the actual overall elapsed time and attempt history
+    if (lastResult.status === "inference_timeout") {
+        lastResult.message = `Image recognition timed out after ${totalElapsedSec}s (configured limit: ${configuredLimitSec}s). The vision service may still be waking up — please try again in a few seconds, or select your food in Option B.`;
+        lastResult.error = `Inference timeout (${totalElapsedMs}ms elapsed across ${attempt} attempt(s))`;
+    }
+
+    return lastResult;
 }
 
 /**
@@ -353,6 +455,10 @@ module.exports = {
     predictFoodImage,
     getVisionStatus,
     checkVisionHealth,
-    startVisionWorker
+    startVisionWorker,
+    calculateBackoffDelay,
+    DEFAULT_RETRY_CONFIG,
+    getRetryConfig,
+    RETRYABLE_HTTP_STATUSES
 };
 

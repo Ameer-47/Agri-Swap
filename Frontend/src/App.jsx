@@ -1,11 +1,29 @@
 import { useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback, lazy, Suspense } from "react";
 import "./App.css";
 import { buildApiUrl } from "./apiConfig";
+import {
+  getStoredToken,
+  getStoredUser,
+  clearAuthSession,
+  fetchAuthenticatedUser,
+  AuthApiError
+} from "./authService";
+import {
+  DEFAULT_USER_PREFERENCES,
+  fetchUserData,
+  saveUserBasket,
+  clearUserBasket,
+  updateUserPreferences,
+  saveUserSubstitutionChoice,
+  recordUserHistoryEntry
+} from "./userDataService";
 
 // Lazy-loaded major route pages for code splitting & faster initial page load
 const PriceAnalytics = lazy(() => import("./PriceAnalytics"));
 const FoodSubstitution = lazy(() => import("./FoodSubstitution"));
 const PriceShockImpact = lazy(() => import("./PriceShockImpact"));
+import AuthPage from "./AuthPage";
+import "./Auth.css";
 
 // Clean, Modern SVG Icons
 function IconShock() {
@@ -107,6 +125,64 @@ function IconSparkles() {
   );
 }
 
+function IconLogout() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="topbar-logout-icon">
+      <path d="M10 4H6.5A2.5 2.5 0 0 0 4 6.5v11A2.5 2.5 0 0 0 6.5 20H10" />
+      <g className="topbar-logout-arrow">
+        <path d="M16 16.5 20.5 12 16 7.5" />
+        <path d="M20.5 12H9.5" />
+      </g>
+    </svg>
+  );
+}
+
+function IconChevronDown({ rotated = false }) {
+  return (
+    <svg
+      width="13"
+      height="13"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.3"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={`topbar-profile-chevron${rotated ? " rotated" : ""}`}
+    >
+      <polyline points="6 9 12 15 18 9" />
+    </svg>
+  );
+}
+
+// Displays Google profile image when available with clean initial-letter fallback
+function TopbarUserAvatar({ user }) {
+  const [imgFailed, setImgFailed] = useState(false);
+  const avatarUrl = typeof user?.avatar === "string" ? user.avatar.trim() : "";
+  const initial = user?.name ? user.name.trim().charAt(0).toUpperCase() : "U";
+
+  if (avatarUrl && !imgFailed) {
+    return (
+      <div className="topbar-user-avatar-wrap" title={user?.email || user?.name || "Authenticated user"}>
+        <img
+          src={avatarUrl}
+          alt={user?.name || "User profile"}
+          className="topbar-user-avatar-img"
+          referrerPolicy="no-referrer"
+          onError={() => setImgFailed(true)}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="topbar-user-avatar-initial" title={user?.email || user?.name || "Authenticated user"}>
+      {initial}
+    </div>
+  );
+}
+
 // Loading fallback component matching AGRI-SWAP visual theme for code-split pages
 function PageLoadingFallback({ pageName = "page" }) {
   return (
@@ -126,12 +202,116 @@ function PageLoadingFallback({ pageName = "page" }) {
 const DASHBOARD_SUBS_CACHE = { data: null };
 const DASHBOARD_PRICES_CACHE = new Map();
 
+const APP_PAGE_HASHES = {
+  "Dashboard": "#dashboard",
+  "My Food Basket": "#my-food-basket",
+  "Price Shock Impact": "#price-shock-impact",
+  "Food Substitution": "#food-substitution",
+  "Price Analytics": "#price-analytics",
+};
+
+const HASH_TO_APP_PAGE = Object.fromEntries(
+  Object.entries(APP_PAGE_HASHES).map(([page, hash]) => [hash, page])
+);
+
+function getAppPageFromHash(hash) {
+  if (typeof hash !== "string") return null;
+  return HASH_TO_APP_PAGE[hash.trim().toLowerCase()] || null;
+}
+
+function readWindowScrollY() {
+  return Math.max(
+    0,
+    Math.round(
+      window.scrollY ??
+      window.pageYOffset ??
+      document.documentElement?.scrollTop ??
+      document.body?.scrollTop ??
+      0
+    )
+  );
+}
+
+function writeWindowScrollYInstant(y) {
+  const targetY = Math.max(0, Math.round(y));
+  try {
+    window.scrollTo({ top: targetY, left: 0, behavior: "instant" });
+  } catch {
+    window.scrollTo(0, targetY);
+  }
+  const htmlEl = document.documentElement;
+  if (htmlEl) {
+    const prevBehavior = htmlEl.style.scrollBehavior;
+    htmlEl.style.scrollBehavior = "auto";
+    htmlEl.scrollTop = targetY;
+    htmlEl.style.scrollBehavior = prevBehavior;
+  }
+  if (document.body) {
+    document.body.scrollTop = targetY;
+  }
+}
+
 function App() {
-  // Navigation
-  const [activePage, setActivePage] = useState("Dashboard");
+  // Navigation (restores valid authenticated page hash or defaults to Dashboard)
+  const [activePage, setActivePage] = useState(() => {
+    if (typeof window !== "undefined") {
+      return getAppPageFromHash(window.location.hash) || "Dashboard";
+    }
+    return "Dashboard";
+  });
+
+  // Remove legacy global storage keys so shared browser storage can never leak across accounts
+  const clearLegacyBrowserStorage = useCallback(() => {
+    try {
+      localStorage.removeItem("agriswap_basket");
+      localStorage.removeItem("agriswap_budget");
+      localStorage.removeItem("agriswap_demo_user");
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  // Authentication Session (Restores verified JWT session from tab-scoped sessionStorage)
+  const [currentUser, setCurrentUser] = useState(() => {
+    try {
+      const token = getStoredToken();
+      const storedUser = getStoredUser();
+      if (token && storedUser) {
+        return storedUser;
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  });
+
+  // Verify stored JWT token against GET /api/auth/me on mount
+  useEffect(() => {
+    const token = getStoredToken();
+    if (!token) return;
+
+    let cancelled = false;
+    fetchAuthenticatedUser()
+      .then((verifiedUser) => {
+        if (!cancelled && verifiedUser) {
+          setCurrentUser(verifiedUser);
+        }
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        if (err instanceof AuthApiError && err.status === 401) {
+          clearAuthSession();
+          setCurrentUser(null);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Visited pages tracking for lazy mounting and fast keep-alive navigation
-  const [visitedPages, setVisitedPages] = useState(() => new Set(["Dashboard"]));
+  const [visitedPages, setVisitedPages] = useState(() => new Set([activePage]));
 
   useEffect(() => {
     setVisitedPages((prev) => {
@@ -143,12 +323,156 @@ function App() {
   }, [activePage]);
 
   const sidebarRef = useRef(null);
+  const pageContentRef = useRef(null);
+  const profileMenuRef = useRef(null);
+  const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
 
-  // Track and restore scroll positions separately for all pages
+  // Close responsive topbar profile menu on route/auth changes, Escape, outside click, or desktop resize
+  useEffect(() => {
+    setIsProfileMenuOpen(false);
+  }, [activePage, currentUser]);
+
+  useEffect(() => {
+    if (!isProfileMenuOpen) return;
+
+    const handleOutsideClick = (event) => {
+      if (profileMenuRef.current && !profileMenuRef.current.contains(event.target)) {
+        setIsProfileMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") {
+        setIsProfileMenuOpen(false);
+      }
+    };
+    const handleResize = () => {
+      if (window.innerWidth > 768) {
+        setIsProfileMenuOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleOutsideClick);
+    document.addEventListener("touchstart", handleOutsideClick, { passive: true });
+    document.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("resize", handleResize);
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("touchstart", handleOutsideClick);
+      document.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("resize", handleResize);
+    };
+  }, [isProfileMenuOpen]);
+
+  // Track and restore scroll positions separately for all authenticated pages
   const pageScrollPositionsRef = useRef({});
   const isRestoringScrollRef = useRef(false);
   const activePageRef = useRef(activePage);
-  activePageRef.current = activePage;
+  const currentUserRef = useRef(currentUser);
+
+  useEffect(() => {
+    activePageRef.current = activePage;
+  }, [activePage]);
+
+  useEffect(() => {
+    currentUserRef.current = currentUser;
+  }, [currentUser]);
+
+  // Central route transition helper preserving outgoing scroll & pushing browser history
+  const navigateToPage = useCallback((nextPage, { pushHistory = true } = {}) => {
+    if (!nextPage || !APP_PAGE_HASHES[nextPage]) return;
+    if (nextPage === activePageRef.current) return;
+
+    if (currentUserRef.current && !isRestoringScrollRef.current) {
+      pageScrollPositionsRef.current[activePageRef.current] = readWindowScrollY();
+    }
+
+    activePageRef.current = nextPage;
+    if (pushHistory && typeof window !== "undefined") {
+      try {
+        window.history.pushState({ agriswapPage: nextPage }, "", APP_PAGE_HASHES[nextPage]);
+      } catch {
+        window.location.hash = APP_PAGE_HASHES[nextPage];
+      }
+    }
+    setActivePage(nextPage);
+  }, []);
+
+  const resetUserScopedState = useCallback(() => {
+    DASHBOARD_SUBS_CACHE.data = null;
+    DASHBOARD_PRICES_CACHE.clear();
+    setBasket([]);
+    setMonthlyBudget(5000);
+    setUserPreferences({ ...DEFAULT_USER_PREFERENCES });
+    setSavedSubstitutions([]);
+    setSearchHistory([]);
+    setFoodForm({ name: "", quantity: 1, unit: "kg", monthlyUsage: "" });
+    setEditingItemId(null);
+    setBasketSearch("");
+    setBasketError("");
+    setTypedFood("");
+    setActiveFood(null);
+    setInputError("");
+    setSelectedCommodity("Tomato");
+    setSelectedState("");
+    setSelectedDistrict("");
+    setRecommendations([]);
+    setPrices([]);
+    setSelectedImage(null);
+    setPrediction(null);
+    setImageError("");
+    setHasLoadedUserData(false);
+    setIsSavingBasket(false);
+  }, []);
+
+  const handleAuthSuccess = (userData) => {
+    clearLegacyBrowserStorage();
+    resetUserScopedState();
+    isRestoringScrollRef.current = false;
+    pageScrollPositionsRef.current = {};
+    activePageRef.current = "Dashboard";
+    setActivePage("Dashboard");
+    setVisitedPages(new Set(["Dashboard"]));
+    setError("");
+    currentUserRef.current = userData;
+    setIsUserDataLoading(true);
+    setCurrentUser(userData);
+    if (typeof window !== "undefined") {
+      writeWindowScrollYInstant(0);
+      try {
+        window.history.replaceState({ agriswapPage: "Dashboard" }, "", "#dashboard");
+      } catch {
+        window.location.hash = "#dashboard";
+      }
+    }
+  };
+
+  const handleLogout = useCallback(() => {
+    setIsProfileMenuOpen(false);
+    isRestoringScrollRef.current = false;
+    clearAuthSession();
+    clearLegacyBrowserStorage();
+    if (budgetSaveTimerRef.current) {
+      clearTimeout(budgetSaveTimerRef.current);
+      budgetSaveTimerRef.current = null;
+    }
+    resetUserScopedState();
+    setIsUserDataLoading(false);
+    pageScrollPositionsRef.current = {};
+    activePageRef.current = "Dashboard";
+    setActivePage("Dashboard");
+    setError("");
+    setVisitedPages(new Set(["Dashboard"]));
+    currentUserRef.current = null;
+    setCurrentUser(null);
+    if (typeof window !== "undefined") {
+      writeWindowScrollYInstant(0);
+      try {
+        window.history.replaceState(null, "", "#login");
+      } catch {
+        window.location.hash = "#login";
+      }
+    }
+  }, [clearLegacyBrowserStorage, resetUserScopedState]);
 
   // Isolate left sidebar wheel scrolling from right-side main page content
   useEffect(() => {
@@ -184,63 +508,133 @@ function App() {
     };
   }, []);
 
-  // Single global scroll listener attached once on mount to eliminate listener thrashing
+  // Browser Back/Forward support synchronized with per-route scroll restoration
   useEffect(() => {
-    const handleScroll = () => {
-      if (isRestoringScrollRef.current) return;
-      const currentScrollY =
-        window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0;
-      pageScrollPositionsRef.current[activePageRef.current] = currentScrollY;
+    if (!currentUser || typeof window === "undefined") return;
+
+    const prevScrollRestoration = window.history.scrollRestoration;
+    try {
+      window.history.scrollRestoration = "manual";
+    } catch {
+      // ignore unsupported environments
+    }
+
+    if (!getAppPageFromHash(window.location.hash)) {
+      try {
+        window.history.replaceState(
+          { agriswapPage: activePageRef.current },
+          "",
+          APP_PAGE_HASHES[activePageRef.current] || "#dashboard"
+        );
+      } catch {
+        // ignore history errors
+      }
+    }
+
+    const handlePopState = (event) => {
+      if (!currentUserRef.current) return;
+      const candidatePage =
+        event.state?.agriswapPage && APP_PAGE_HASHES[event.state.agriswapPage]
+          ? event.state.agriswapPage
+          : getAppPageFromHash(window.location.hash) || "Dashboard";
+      if (candidatePage !== activePageRef.current) {
+        navigateToPage(candidatePage, { pushHistory: false });
+      }
     };
 
-    const handleUserScrollIntent = () => {
-      isRestoringScrollRef.current = false;
+    window.addEventListener("popstate", handlePopState);
+    return () => {
+      window.removeEventListener("popstate", handlePopState);
+      try {
+        window.history.scrollRestoration = prevScrollRestoration || "auto";
+      } catch {
+        // ignore
+      }
+    };
+  }, [currentUser, navigateToPage]);
+
+  // Track user scroll position per active authenticated page without interfering with restoration
+  useEffect(() => {
+    const handleScroll = () => {
+      if (!currentUserRef.current || isRestoringScrollRef.current) return;
+      pageScrollPositionsRef.current[activePageRef.current] = readWindowScrollY();
     };
 
     window.addEventListener("scroll", handleScroll, { passive: true });
-    window.addEventListener("wheel", handleUserScrollIntent, { passive: true });
-    window.addEventListener("touchmove", handleUserScrollIntent, { passive: true });
-
     return () => {
       window.removeEventListener("scroll", handleScroll);
-      window.removeEventListener("wheel", handleUserScrollIntent);
-      window.removeEventListener("touchmove", handleUserScrollIntent);
     };
   }, []);
 
-  // Restore scroll position when activePage changes:
-  // First time opening any page -> starts at top (0).
-  // Returning to a previously visited page -> restores its saved scroll position.
+  // Restore saved scroll position when switching pages (including async lazy/fetched content growth)
   useLayoutEffect(() => {
-    const targetScroll = pageScrollPositionsRef.current[activePage] ?? 0;
-    isRestoringScrollRef.current = true;
+    if (!currentUser) {
+      isRestoringScrollRef.current = false;
+      return;
+    }
 
-    const applyScroll = () => {
-      window.scrollTo(0, targetScroll);
-      if (document.documentElement) {
-        document.documentElement.scrollTop = targetScroll;
-      }
-      if (document.body) {
-        document.body.scrollTop = targetScroll;
-      }
+    const targetScroll = pageScrollPositionsRef.current[activePage] ?? 0;
+    let cancelled = false;
+    let settleTimerId = null;
+    let observer = null;
+    let rafId = null;
+
+    isRestoringScrollRef.current = true;
+    writeWindowScrollYInstant(targetScroll);
+
+    const stopRestoring = () => {
+      if (cancelled) return;
+      cancelled = true;
+      isRestoringScrollRef.current = false;
+      if (rafId) cancelAnimationFrame(rafId);
+      if (settleTimerId) clearTimeout(settleTimerId);
+      if (observer) observer.disconnect();
     };
 
-    applyScroll();
+    const cancelOnUserScroll = (e) => {
+      if (e.type === "keydown") {
+        const scrollKeys = ["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "];
+        if (!scrollKeys.includes(e.key)) return;
+      }
+      stopRestoring();
+    };
 
-    let timerId;
-    const animId = requestAnimationFrame(() => {
-      applyScroll();
-      timerId = setTimeout(() => {
-        applyScroll();
-        isRestoringScrollRef.current = false;
-      }, 50);
+    window.addEventListener("wheel", cancelOnUserScroll, { passive: true });
+    window.addEventListener("touchstart", cancelOnUserScroll, { passive: true });
+    window.addEventListener("pointerdown", cancelOnUserScroll, { passive: true });
+    window.addEventListener("keydown", cancelOnUserScroll);
+
+    rafId = requestAnimationFrame(() => {
+      if (cancelled) return;
+      writeWindowScrollYInstant(targetScroll);
+
+      const contentEl = pageContentRef.current;
+      if (targetScroll > 0 && contentEl && typeof ResizeObserver !== "undefined") {
+        observer = new ResizeObserver(() => {
+          if (cancelled) return;
+          writeWindowScrollYInstant(targetScroll);
+        });
+        observer.observe(contentEl);
+      }
+
+      // Allow async Suspense / data expansion up to 500ms for targetScroll > 0, or settle quickly for 0
+      const settleDelayMs = targetScroll > 0 ? 500 : 80;
+      settleTimerId = setTimeout(() => {
+        if (!cancelled) {
+          writeWindowScrollYInstant(targetScroll);
+          stopRestoring();
+        }
+      }, settleDelayMs);
     });
 
     return () => {
-      cancelAnimationFrame(animId);
-      if (timerId) clearTimeout(timerId);
+      window.removeEventListener("wheel", cancelOnUserScroll);
+      window.removeEventListener("touchstart", cancelOnUserScroll);
+      window.removeEventListener("pointerdown", cancelOnUserScroll);
+      window.removeEventListener("keydown", cancelOnUserScroll);
+      stopRestoring();
     };
-  }, [activePage]);
+  }, [activePage, currentUser]);
 
   // API Data
   const [recommendations, setRecommendations] = useState([]);
@@ -253,6 +647,16 @@ function App() {
   const [imagePreviewUrl, setImagePreviewUrl] = useState(null);
   const [prediction, setPrediction] = useState(null);
   const [imageError, setImageError] = useState("");
+  const [imageLoadingText, setImageLoadingText] = useState("");
+  const isSubmittingImageRef = useRef(false);
+  const isMountedRef = useRef(true);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
 
   // Option B: Manual Food Name Input
   const [typedFood, setTypedFood] = useState("");
@@ -268,43 +672,24 @@ function App() {
   // Memoized navigation callbacks for Price Shock Impact to prevent re-renders
   const handleNavigateToSubstitutionFromShock = useCallback((foodName) => {
     if (foodName) setTypedFood(foodName);
-    setActivePage("Food Substitution");
-  }, []);
+    navigateToPage("Food Substitution");
+  }, [navigateToPage]);
 
   const handleNavigateToPricesFromShock = useCallback((commodityName) => {
     if (commodityName) setSelectedCommodity(commodityName);
-    setActivePage("Price Analytics");
-  }, []);
+    navigateToPage("Price Analytics");
+  }, [navigateToPage]);
 
-  // My Food Basket State
-  const [basket, setBasket] = useState(() => {
-    try {
-      const saved = localStorage.getItem("agriswap_basket");
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      }
-    } catch {
-      // ignore
-    }
-    return [
-      { id: "item-1", name: "Tomato", quantity: 5, unit: "kg", monthlyUsage: "12 kg / month", estimatedPrice: 35 },
-      { id: "item-2", name: "Potato", quantity: 8, unit: "kg", monthlyUsage: "16 kg / month", estimatedPrice: 28 },
-      { id: "item-3", name: "Onion", quantity: 4, unit: "kg", monthlyUsage: "10 kg / month", estimatedPrice: 32 },
-      { id: "item-4", name: "Basmati Rice", quantity: 10, unit: "kg", monthlyUsage: "20 kg / month", estimatedPrice: 65 },
-      { id: "item-5", name: "Fresh Milk", quantity: 2, unit: "litre", monthlyUsage: "60 litres / month", estimatedPrice: 60 },
-      { id: "item-6", name: "Farm Eggs", quantity: 12, unit: "pieces", monthlyUsage: "36 pieces / month", estimatedPrice: 8 }
-    ];
-  });
-
-  const [monthlyBudget, setMonthlyBudget] = useState(() => {
-    try {
-      const saved = localStorage.getItem("agriswap_budget");
-      return saved ? Number(saved) : 5000;
-    } catch {
-      return 5000;
-    }
-  });
+  // User-Scoped Persisted State (Hydrated exclusively from MongoDB Atlas via JWT API)
+  const [basket, setBasket] = useState([]);
+  const [monthlyBudget, setMonthlyBudget] = useState(5000);
+  const [userPreferences, setUserPreferences] = useState(() => ({ ...DEFAULT_USER_PREFERENCES }));
+  const [savedSubstitutions, setSavedSubstitutions] = useState([]);
+  const [searchHistory, setSearchHistory] = useState([]);
+  const [isUserDataLoading, setIsUserDataLoading] = useState(() => Boolean(getStoredToken()));
+  const [hasLoadedUserData, setHasLoadedUserData] = useState(false);
+  const [isSavingBasket, setIsSavingBasket] = useState(false);
+  const budgetSaveTimerRef = useRef(null);
 
   const [foodForm, setFoodForm] = useState({
     name: "",
@@ -317,15 +702,99 @@ function App() {
   const [basketSearch, setBasketSearch] = useState("");
   const [basketError, setBasketError] = useState("");
 
-  // Sync basket and budget to localStorage
+  // Load authenticated user's persisted MongoDB data on initial mount & whenever user changes
   useEffect(() => {
-    try {
-      localStorage.setItem("agriswap_basket", JSON.stringify(basket));
-      localStorage.setItem("agriswap_budget", monthlyBudget.toString());
-    } catch {
-      // Ignore storage errors
+    clearLegacyBrowserStorage();
+    const userId = currentUser?.id;
+    const token = getStoredToken();
+    if (!userId || !token) {
+      setIsUserDataLoading(false);
+      setHasLoadedUserData(false);
+      return;
     }
-  }, [basket, monthlyBudget]);
+
+    let cancelled = false;
+    setIsUserDataLoading(true);
+    setBasketError("");
+
+    fetchUserData()
+      .then((persisted) => {
+        if (cancelled || currentUserRef.current?.id !== userId || !persisted) return;
+        const loadedBasket = Array.isArray(persisted.basket) ? persisted.basket : [];
+        const loadedBudget = Number.isFinite(Number(persisted.monthlyBudget))
+          ? Number(persisted.monthlyBudget)
+          : 5000;
+        const loadedPrefs = {
+          ...DEFAULT_USER_PREFERENCES,
+          ...(persisted.preferences || {})
+        };
+        setBasket(loadedBasket);
+        setMonthlyBudget(loadedBudget);
+        setUserPreferences(loadedPrefs);
+        setSavedSubstitutions(Array.isArray(persisted.savedSubstitutions) ? persisted.savedSubstitutions : []);
+        setSearchHistory(Array.isArray(persisted.searchHistory) ? persisted.searchHistory : []);
+        if (loadedPrefs.preferredCommodity && loadedPrefs.preferredCommodity !== "All") {
+          setSelectedCommodity(loadedPrefs.preferredCommodity);
+        }
+        setHasLoadedUserData(true);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        if (err instanceof AuthApiError && err.status === 401) {
+          handleLogout();
+          return;
+        }
+        setBasketError(err?.message || "Unable to load your saved data right now.");
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setIsUserDataLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [currentUser?.id, clearLegacyBrowserStorage, handleLogout]);
+
+  const handleUpdatePreferences = useCallback(async (partialPrefs) => {
+    if (!currentUserRef.current?.id || !getStoredToken()) return;
+    setUserPreferences((prev) => ({ ...prev, ...partialPrefs }));
+    try {
+      const updated = await updateUserPreferences({ preferences: partialPrefs });
+      if (updated?.preferences && currentUserRef.current?.id) {
+        setUserPreferences((prev) => ({ ...prev, ...updated.preferences }));
+      }
+    } catch (err) {
+      if (err instanceof AuthApiError && err.status === 401) {
+        handleLogout();
+      }
+    }
+  }, [handleLogout]);
+
+  const handleSaveSubstitution = useCallback(async (choice) => {
+    if (!currentUserRef.current?.id || !getStoredToken()) return;
+    try {
+      const updated = await saveUserSubstitutionChoice(choice);
+      if (Array.isArray(updated?.savedSubstitutions)) {
+        setSavedSubstitutions(updated.savedSubstitutions);
+      }
+    } catch {
+      // Non-blocking history/selection telemetry
+    }
+  }, []);
+
+  const handleRecordHistory = useCallback(async (entry) => {
+    if (!currentUserRef.current?.id || !getStoredToken()) return;
+    try {
+      const updated = await recordUserHistoryEntry(entry);
+      if (Array.isArray(updated?.searchHistory)) {
+        setSearchHistory(updated.searchHistory);
+      }
+    } catch {
+      // Non-blocking history logging
+    }
+  }, []);
 
   const navigationItems = [
     { name: "Dashboard", icon: <IconDashboard />, slug: "dashboard" },
@@ -367,14 +836,31 @@ function App() {
       setImageError("Please select a food photo first.");
       return;
     }
-    if (loading === "image") {
+    if (loading === "image" || isSubmittingImageRef.current) {
       return; // Prevent duplicate concurrent submissions
     }
 
+    isSubmittingImageRef.current = true;
     setLoading("image");
+    setImageLoadingText("Identifying Produce with ResNet50...");
     setError("");
     setImageError("");
     setPrediction(null);
+
+    let wakeTimer1 = null;
+    let wakeTimer2 = null;
+
+    wakeTimer1 = setTimeout(() => {
+      if (isMountedRef.current) {
+        setImageLoadingText("Connecting to Vision Cloud (waking up if idle)...");
+      }
+    }, 4000);
+
+    wakeTimer2 = setTimeout(() => {
+      if (isMountedRef.current) {
+        setImageLoadingText("Still warming up cloud model... Please hold on...");
+      }
+    }, 14000);
 
     try {
       // Optimize upload payload: if image exceeds 800KB or 1024px, downscale before network transmission
@@ -453,14 +939,15 @@ function App() {
 
       // Only automatically lock into active state if prediction is valid produce and confident (>= 70%)
       const isHighConfidence = data &&
-                               data.isValidProduce &&
-                               data.food &&
-                               data.isConfident !== false &&
-                               (data.confidence === null || Number(data.confidence) >= 0.70);
+        data.isValidProduce &&
+        data.food &&
+        data.isConfident !== false &&
+        (data.confidence === null || Number(data.confidence) >= 0.70);
       if (isHighConfidence) {
         const formattedFood = data.food.charAt(0).toUpperCase() + data.food.slice(1);
         setActiveFood(formattedFood);
         setSelectedCommodity(formattedFood);
+        handleRecordHistory({ feature: "image_scan", query: formattedFood, detail: "Photo recognition" });
       } else {
         // Clear activeFood so stale previous selections are not shown for unknown, low-confidence, or non-food items
         setActiveFood(null);
@@ -473,9 +960,17 @@ function App() {
       } else if (lower.includes("non-json")) {
         friendlyMessage = "The image recognition service is restarting on cloud servers. Please wait a moment and try again, or use Option B.";
       }
-      setImageError(friendlyMessage);
+      if (isMountedRef.current) {
+        setImageError(friendlyMessage);
+      }
     } finally {
-      setLoading("");
+      clearTimeout(wakeTimer1);
+      clearTimeout(wakeTimer2);
+      isSubmittingImageRef.current = false;
+      if (isMountedRef.current) {
+        setLoading("");
+        setImageLoadingText("");
+      }
     }
   };
 
@@ -491,6 +986,7 @@ function App() {
     setInputError("");
     setActiveFood(query);
     setSelectedCommodity(query);
+    handleRecordHistory({ feature: "food_lookup", query, detail: "Manual lookup" });
   };
 
   const clearFoodSearch = () => {
@@ -501,7 +997,7 @@ function App() {
 
   // Fetch Substitutions (non-blocking navigation)
   const getSubstitutions = async () => {
-    setActivePage("Food Substitution");
+    navigateToPage("Food Substitution");
     if (DASHBOARD_SUBS_CACHE.data) {
       setRecommendations(DASHBOARD_SUBS_CACHE.data);
       return;
@@ -511,7 +1007,13 @@ function App() {
     setError("");
 
     try {
-      const response = await fetch(buildApiUrl("/api/substitutions?userId=U001"));
+      const targetFood = (activeFood || selectedCommodity || "Tomato").trim();
+      const targetPref = userPreferences?.substitutionStrategy || "balanced";
+      const response = await fetch(
+        buildApiUrl(
+          `/api/substitutions?food=${encodeURIComponent(targetFood)}&preference=${encodeURIComponent(targetPref)}`
+        )
+      );
 
       if (!response.ok) {
         throw new Error("Unable to load food substitutions. Please ensure the backend service is reachable.");
@@ -531,7 +1033,7 @@ function App() {
   // Fetch Mandi Prices (non-blocking navigation)
   const getPrices = async (commodityOverride) => {
     const targetCommodity = commodityOverride || selectedCommodity || "Tomato";
-    setActivePage("Price Analytics");
+    navigateToPage("Price Analytics");
     const cacheKey = `${targetCommodity}_${selectedState}_${selectedDistrict}`;
 
     if (DASHBOARD_PRICES_CACHE.has(cacheKey)) {
@@ -650,9 +1152,70 @@ function App() {
     );
   }, [basket, basketSearch]);
 
-  // Add or Update Food Item Form Submission
-  const handleSaveFoodItem = (e) => {
+  const basketRef = useRef(basket);
+  const monthlyBudgetRef = useRef(monthlyBudget);
+
+  useEffect(() => {
+    basketRef.current = basket;
+  }, [basket]);
+
+  useEffect(() => {
+    monthlyBudgetRef.current = monthlyBudget;
+  }, [monthlyBudget]);
+
+  const handleMonthlyBudgetChange = (nextVal) => {
+    const sanitized = Math.max(0, Number(nextVal) || 0);
+    setMonthlyBudget(sanitized);
+    monthlyBudgetRef.current = sanitized;
+
+    if (!currentUserRef.current?.id || !getStoredToken()) return;
+    if (budgetSaveTimerRef.current) clearTimeout(budgetSaveTimerRef.current);
+    budgetSaveTimerRef.current = setTimeout(() => {
+      updateUserPreferences({ monthlyBudget: sanitized }).catch(() => {});
+    }, 350);
+  };
+
+  const flushMonthlyBudgetSave = () => {
+    if (!currentUserRef.current?.id || !getStoredToken()) return;
+    if (budgetSaveTimerRef.current) {
+      clearTimeout(budgetSaveTimerRef.current);
+      budgetSaveTimerRef.current = null;
+    }
+    updateUserPreferences({ monthlyBudget: monthlyBudgetRef.current }).catch(() => {});
+  };
+
+  const persistBasketMutation = async (nextBasket) => {
+    setIsSavingBasket(true);
+    setBasketError("");
+    try {
+      const saved = await saveUserBasket({
+        basket: nextBasket,
+        monthlyBudget: monthlyBudgetRef.current
+      });
+      const confirmedBasket = Array.isArray(saved?.basket) ? saved.basket : nextBasket;
+      basketRef.current = confirmedBasket;
+      setBasket(confirmedBasket);
+      if (Number.isFinite(Number(saved?.monthlyBudget))) {
+        setMonthlyBudget(Number(saved.monthlyBudget));
+      }
+      setHasLoadedUserData(true);
+      return true;
+    } catch (err) {
+      if (err instanceof AuthApiError && err.status === 401) {
+        handleLogout();
+        return false;
+      }
+      setBasketError(err?.message || "Failed to save changes to your basket. Please try again.");
+      return false;
+    } finally {
+      setIsSavingBasket(false);
+    }
+  };
+
+  // Add or Update Food Item Form Submission (saved persistently in MongoDB)
+  const handleSaveFoodItem = async (e) => {
     if (e) e.preventDefault();
+    if (isSavingBasket) return;
 
     const name = foodForm.name.trim();
     const quantity = parseFloat(foodForm.quantity);
@@ -682,9 +1245,11 @@ function App() {
     setBasketError("");
 
     const formattedUsage = `${parsedUsage} ${unit}/month`;
+    const baseBasket = Array.isArray(basketRef.current) ? basketRef.current : [];
+    let nextBasket;
 
     if (editingItemId) {
-      setBasket(prev => prev.map(item => {
+      nextBasket = baseBasket.map(item => {
         if (item.id === editingItemId) {
           const nameChanged = item.name.toLowerCase() !== name.toLowerCase();
           const unitChanged = item.unit !== unit;
@@ -702,8 +1267,7 @@ function App() {
           };
         }
         return item;
-      }));
-      setEditingItemId(null);
+      });
     } else {
       const newItem = {
         id: "food-" + Date.now() + "-" + Math.random().toString(36).substr(2, 4),
@@ -713,15 +1277,19 @@ function App() {
         monthlyUsage: formattedUsage,
         estimatedPrice: getEstimatedUnitRate(name, unit)
       };
-      setBasket(prev => [newItem, ...prev]);
+      nextBasket = [newItem, ...baseBasket];
     }
 
-    setFoodForm({
-      name: "",
-      quantity: 1,
-      unit: "kg",
-      monthlyUsage: ""
-    });
+    const ok = await persistBasketMutation(nextBasket);
+    if (ok) {
+      if (editingItemId) setEditingItemId(null);
+      setFoodForm({
+        name: "",
+        quantity: 1,
+        unit: "kg",
+        monthlyUsage: ""
+      });
+    }
   };
 
   const startEditItem = (item) => {
@@ -755,22 +1323,45 @@ function App() {
     setBasketError("");
   };
 
-  const deleteBasketItem = (id) => {
-    setBasket(prev => prev.filter(item => item.id !== id));
-    if (editingItemId === id) {
+  const deleteBasketItem = async (id) => {
+    if (isSavingBasket) return;
+    const baseBasket = Array.isArray(basketRef.current) ? basketRef.current : [];
+    const nextBasket = baseBasket.filter(item => item.id !== id);
+    const ok = await persistBasketMutation(nextBasket);
+    if (ok && editingItemId === id) {
       cancelEdit();
     }
   };
 
-  const clearBasket = () => {
-    setBasket([]);
-    cancelEdit();
+  const clearBasket = async () => {
+    if (isSavingBasket) return;
+    setIsSavingBasket(true);
+    setBasketError("");
+    try {
+      await clearUserBasket();
+      basketRef.current = [];
+      setBasket([]);
+      setHasLoadedUserData(true);
+      cancelEdit();
+    } catch (err) {
+      if (err instanceof AuthApiError && err.status === 401) {
+        handleLogout();
+        return;
+      }
+      setBasketError(err?.message || "Failed to clear basket. Please try again.");
+    } finally {
+      setIsSavingBasket(false);
+    }
   };
 
-  const addQuickStaple = (name, quantity = 2, unit = "kg", usageText = "") => {
-    const existingIndex = basket.findIndex(item => item.name.toLowerCase() === name.toLowerCase());
+  const addQuickStaple = async (name, quantity = 2, unit = "kg", usageText = "") => {
+    if (isSavingBasket) return;
+    const baseBasket = Array.isArray(basketRef.current) ? basketRef.current : [];
+    const existingIndex = baseBasket.findIndex(item => item.name.toLowerCase() === name.toLowerCase());
+    let nextBasket;
+
     if (existingIndex >= 0) {
-      setBasket(prev => prev.map((item, idx) => {
+      nextBasket = baseBasket.map((item, idx) => {
         if (idx === existingIndex) {
           const nextQty = Number((item.quantity + quantity).toFixed(1));
           return {
@@ -780,7 +1371,7 @@ function App() {
           };
         }
         return item;
-      }));
+      });
     } else {
       const newItem = {
         id: "food-" + Date.now() + "-" + Math.random().toString(36).substr(2, 4),
@@ -790,8 +1381,10 @@ function App() {
         monthlyUsage: usageText || `${(quantity * 3).toFixed(1)} ${unit} / month`,
         estimatedPrice: getEstimatedUnitRate(name, unit)
       };
-      setBasket(prev => [newItem, ...prev]);
+      nextBasket = [newItem, ...baseBasket];
     }
+
+    await persistBasketMutation(nextBasket);
   };
 
 
@@ -935,14 +1528,14 @@ function App() {
           <div className="hero-actions">
             <button
               className="primary-button hero-cta"
-              onClick={() => setActivePage("My Food Basket")}
+              onClick={() => navigateToPage("My Food Basket")}
             >
               Explore Your Food Basket <IconArrowRight />
             </button>
             <button
               className="secondary-button"
               style={{ borderColor: "rgba(245, 158, 11, 0.35)", color: "#fde047" }}
-              onClick={() => setActivePage("Price Shock Impact")}
+              onClick={() => navigateToPage("Price Shock Impact")}
             >
               ⚡ Price Shock Impact
             </button>
@@ -959,11 +1552,12 @@ function App() {
         <div className="hero-art-showcase">
           <div className="hero-image-frame">
             <img
-              src="/hero_farm.jpg"
-              alt="Lush green agricultural farm and healthy crops"
+              src="/grow_with_insights_showcase.jpg"
+              alt="Sustainable terraced crops and freshly harvested vegetables"
               className="hero-image"
               onError={(e) => {
-                e.currentTarget.src = "/grow_with_agriculture.jpg";
+                e.currentTarget.onerror = null;
+                e.currentTarget.src = "/hero_farm.jpg";
               }}
             />
             <div className="hero-image-gradient" />
@@ -1027,7 +1621,7 @@ function App() {
 
         <div
           className="metric-item metric-item--shock"
-          onClick={() => setActivePage("Price Shock Impact")}
+          onClick={() => navigateToPage("Price Shock Impact")}
           title="Simulate price shock impact on your basket"
         >
           <div className="metric-card-top">
@@ -1120,9 +1714,9 @@ function App() {
             <button
               className="primary-button full-width"
               onClick={identifyFood}
-              disabled={loading === "image" || !selectedImage}
+              disabled={loading === "image" || isSubmittingImageRef.current || !selectedImage}
             >
-              {loading === "image" ? "Identifying Produce with ResNet50..." : "Identify Food"}
+              {loading === "image" ? (imageLoadingText || "Identifying Produce with ResNet50...") : "Identify Food"}
               <IconArrowRight />
             </button>
 
@@ -1141,7 +1735,7 @@ function App() {
                         className="action-chip"
                         style={{ background: "rgba(34, 197, 94, 0.2)", borderColor: "rgba(74, 222, 128, 0.5)", color: "#4ade80", fontWeight: 600 }}
                         onClick={identifyFood}
-                        disabled={loading === "image"}
+                        disabled={loading === "image" || isSubmittingImageRef.current}
                       >
                         🔄 Try Again
                       </button>
@@ -1426,7 +2020,7 @@ function App() {
                         const foodName = prediction.food ? (prediction.food.charAt(0).toUpperCase() + prediction.food.slice(1)) : "Tomato";
                         setActiveFood(foodName);
                         setSelectedCommodity(foodName);
-                        setActivePage("Food Substitution");
+                        navigateToPage("Food Substitution");
                       }}
                     >
                       Find Substitutes for {prediction.food ? (prediction.food.charAt(0).toUpperCase() + prediction.food.slice(1)) : "Produce"} →
@@ -1435,8 +2029,8 @@ function App() {
                       className="action-chip"
                       onClick={() => {
                         const foodName = prediction.food ? (prediction.food.charAt(0).toUpperCase() + prediction.food.slice(1)) : "Tomato";
-                        addQuickStaple(foodName, 1, "kg", "Produce");
-                        setActivePage("My Food Basket");
+                        addQuickStaple(foodName, 1, "kg", "");
+                        navigateToPage("My Food Basket");
                       }}
                     >
                       + Add to Basket
@@ -1446,8 +2040,8 @@ function App() {
                       style={{ background: "rgba(245, 158, 11, 0.12)", color: "#fde047", borderColor: "rgba(245, 158, 11, 0.35)", fontWeight: 600 }}
                       onClick={() => {
                         const foodName = prediction.food ? (prediction.food.charAt(0).toUpperCase() + prediction.food.slice(1)) : "Tomato";
-                        addQuickStaple(foodName, 1, "kg", "Produce");
-                        setActivePage("Price Shock Impact");
+                        addQuickStaple(foodName, 1, "kg", "");
+                        navigateToPage("Price Shock Impact");
                       }}
                     >
                       ⚡ Price Shock Impact →
@@ -1567,7 +2161,7 @@ function App() {
                   <button
                     className="action-chip"
                     onClick={() => {
-                      setActivePage("Food Substitution");
+                      navigateToPage("Food Substitution");
                     }}
                   >
                     Find Alternatives for {activeFood} →
@@ -1575,8 +2169,8 @@ function App() {
                   <button
                     className="action-chip"
                     onClick={() => {
-                      addQuickStaple(activeFood, 1, "kg", "Produce");
-                      setActivePage("My Food Basket");
+                      addQuickStaple(activeFood, 1, "kg", "");
+                      navigateToPage("My Food Basket");
                     }}
                   >
                     + Add to Basket
@@ -1585,8 +2179,8 @@ function App() {
                     className="action-chip"
                     style={{ background: "rgba(245, 158, 11, 0.12)", color: "#fde047", borderColor: "rgba(245, 158, 11, 0.35)", fontWeight: 600 }}
                     onClick={() => {
-                      addQuickStaple(activeFood, 1, "kg", "Produce");
-                      setActivePage("Price Shock Impact");
+                      addQuickStaple(activeFood, 1, "kg", "");
+                      navigateToPage("Price Shock Impact");
                     }}
                   >
                     ⚡ Price Shock Impact →
@@ -1613,95 +2207,95 @@ function App() {
               Number(prediction.confidence) >= 0.70 &&
               prediction.status === "supported_produce"
             ) && (
-              (() => {
-                const isNotFood = prediction.status === "not_food" || prediction.rejectionReason === "not_food";
-                const isUnknown = prediction.status === "unknown_produce" || prediction.rejectionReason === "unknown_produce";
-                const isUnclear = prediction.status === "unclear" || prediction.rejectionReason === "unclear";
+                (() => {
+                  const isNotFood = prediction.status === "not_food" || prediction.rejectionReason === "not_food";
+                  const isUnknown = prediction.status === "unknown_produce" || prediction.rejectionReason === "unknown_produce";
+                  const isUnclear = prediction.status === "unclear" || prediction.rejectionReason === "unclear";
 
-                let statusLabel = "Low Confidence Match";
-                let statusBadgeStyle = { background: "rgba(245, 158, 11, 0.2)", borderColor: "rgba(245, 158, 11, 0.5)", color: "#fde047" };
-                let summaryText = "Produce match confidence is below our 70% threshold. Lighting, angles, or complex background may affect identification.";
+                  let statusLabel = "Low Confidence Match";
+                  let statusBadgeStyle = { background: "rgba(245, 158, 11, 0.2)", borderColor: "rgba(245, 158, 11, 0.5)", color: "#fde047" };
+                  let summaryText = "Produce match confidence is below our 70% threshold. Lighting, angles, or complex background may affect identification.";
 
-                if (isNotFood) {
-                  statusLabel = "Non-Food Detected";
-                  statusBadgeStyle = { background: "rgba(239, 68, 68, 0.2)", borderColor: "rgba(239, 68, 68, 0.5)", color: "#fca5a5" };
-                  summaryText = "The uploaded image appears to be a document, paper, poster, slide, chart, or non-food object.";
-                } else if (isUnknown) {
-                  statusLabel = "Unsupported Produce";
-                  statusBadgeStyle = { background: "rgba(16, 185, 129, 0.2)", borderColor: "rgba(52, 211, 153, 0.5)", color: "#6ee7b7" };
-                  summaryText = "This item appears to be produce, but is not currently recognized in our 36 supported fruit and vegetable catalog.";
-                } else if (isUnclear) {
-                  statusLabel = "Unclear Photo";
-                  statusBadgeStyle = { background: "rgba(245, 158, 11, 0.2)", borderColor: "rgba(245, 158, 11, 0.5)", color: "#fde047" };
-                  summaryText = "The photo is blurry, low-resolution, or dimly lit, making confident produce identification impossible.";
-                } else if (Number.isFinite(Number(prediction.confidence))) {
-                  statusLabel = `Low Confidence (${Math.round(prediction.confidence * 100)}%)`;
-                }
+                  if (isNotFood) {
+                    statusLabel = "Non-Food Detected";
+                    statusBadgeStyle = { background: "rgba(239, 68, 68, 0.2)", borderColor: "rgba(239, 68, 68, 0.5)", color: "#fca5a5" };
+                    summaryText = "The uploaded image appears to be a document, paper, poster, slide, chart, or non-food object.";
+                  } else if (isUnknown) {
+                    statusLabel = "Unsupported Produce";
+                    statusBadgeStyle = { background: "rgba(16, 185, 129, 0.2)", borderColor: "rgba(52, 211, 153, 0.5)", color: "#6ee7b7" };
+                    summaryText = "This item appears to be produce, but is not currently recognized in our 36 supported fruit and vegetable catalog.";
+                  } else if (isUnclear) {
+                    statusLabel = "Unclear Photo";
+                    statusBadgeStyle = { background: "rgba(245, 158, 11, 0.2)", borderColor: "rgba(245, 158, 11, 0.5)", color: "#fde047" };
+                    summaryText = "The photo is blurry, low-resolution, or dimly lit, making confident produce identification impossible.";
+                  } else if (Number.isFinite(Number(prediction.confidence))) {
+                    statusLabel = `Low Confidence (${Math.round(prediction.confidence * 100)}%)`;
+                  }
 
-                return (
-                  <div className="image-analysis-tips-panel">
-                    <div className="analysis-panel-header">
-                      <div className="analysis-header-title">
-                        <span className="panel-title-icon">🔍</span>
-                        <span>Image Analysis &amp; Tips</span>
+                  return (
+                    <div className="image-analysis-tips-panel">
+                      <div className="analysis-panel-header">
+                        <div className="analysis-header-title">
+                          <span className="panel-title-icon">🔍</span>
+                          <span>Image Analysis &amp; Tips</span>
+                        </div>
+                        <span className="analysis-status-badge" style={statusBadgeStyle}>
+                          {statusLabel}
+                        </span>
                       </div>
-                      <span className="analysis-status-badge" style={statusBadgeStyle}>
-                        {statusLabel}
-                      </span>
-                    </div>
 
-                    <div className="analysis-summary-box">
-                      {summaryText}
-                    </div>
+                      <div className="analysis-summary-box">
+                        {summaryText}
+                      </div>
 
-                    <div className="analysis-tips-grid">
-                      <div className="analysis-tip-item">
-                        <span className="tip-bullet-icon">🎯</span>
-                        <div className="tip-text-wrap">
-                          <strong>Clear Focus</strong>
-                          <span>Keep camera steady and produce sharp in frame.</span>
+                      <div className="analysis-tips-grid">
+                        <div className="analysis-tip-item">
+                          <span className="tip-bullet-icon">🎯</span>
+                          <div className="tip-text-wrap">
+                            <strong>Clear Focus</strong>
+                            <span>Keep camera steady and produce sharp in frame.</span>
+                          </div>
+                        </div>
+                        <div className="analysis-tip-item">
+                          <span className="tip-bullet-icon">☀️</span>
+                          <div className="tip-text-wrap">
+                            <strong>Good Lighting</strong>
+                            <span>Use bright, natural light without heavy shadows.</span>
+                          </div>
+                        </div>
+                        <div className="analysis-tip-item">
+                          <span className="tip-bullet-icon">🥦</span>
+                          <div className="tip-text-wrap">
+                            <strong>One Food Item</strong>
+                            <span>Center a single fruit or vegetable per photo.</span>
+                          </div>
+                        </div>
+                        <div className="analysis-tip-item">
+                          <span className="tip-bullet-icon">🪵</span>
+                          <div className="tip-text-wrap">
+                            <strong>Less Clutter</strong>
+                            <span>Use a plain surface or background for best accuracy.</span>
+                          </div>
                         </div>
                       </div>
-                      <div className="analysis-tip-item">
-                        <span className="tip-bullet-icon">☀️</span>
-                        <div className="tip-text-wrap">
-                          <strong>Good Lighting</strong>
-                          <span>Use bright, natural light without heavy shadows.</span>
-                        </div>
-                      </div>
-                      <div className="analysis-tip-item">
-                        <span className="tip-bullet-icon">🥦</span>
-                        <div className="tip-text-wrap">
-                          <strong>One Food Item</strong>
-                          <span>Center a single fruit or vegetable per photo.</span>
-                        </div>
-                      </div>
-                      <div className="analysis-tip-item">
-                        <span className="tip-bullet-icon">🪵</span>
-                        <div className="tip-text-wrap">
-                          <strong>Less Clutter</strong>
-                          <span>Use a plain surface or background for best accuracy.</span>
-                        </div>
-                      </div>
-                    </div>
 
-                    <div className="analysis-notice-bar">
-                      <span className="notice-icon">⚠️</span>
-                      <span className="notice-text">
-                        Suggested food matches in Option A are possible candidates only, not confirmed identifications.
-                      </span>
-                    </div>
+                      <div className="analysis-notice-bar">
+                        <span className="notice-icon">⚠️</span>
+                        <span className="notice-text">
+                          Suggested food matches in Option A are possible candidates only, not confirmed identifications.
+                        </span>
+                      </div>
 
-                    <div className="analysis-option-b-hint">
-                      <span className="hint-icon">💡</span>
-                      <span className="hint-text">
-                        <strong>Manual Entry Tip:</strong> Skip photo upload anytime by typing the commodity name in the search box above.
-                      </span>
+                      <div className="analysis-option-b-hint">
+                        <span className="hint-icon">💡</span>
+                        <span className="hint-text">
+                          <strong>Manual Entry Tip:</strong> Skip photo upload anytime by typing the commodity name in the search box above.
+                        </span>
+                      </div>
                     </div>
-                  </div>
-                );
-              })()
-            )}
+                  );
+                })()
+              )}
           </article>
         </div>
       </section>
@@ -1730,7 +2324,7 @@ function App() {
             </div>
             <button
               className="feature-button feature-btn-teal"
-              onClick={() => setActivePage("My Food Basket")}
+              onClick={() => navigateToPage("My Food Basket")}
             >
               Open Basket <span>→</span>
             </button>
@@ -1781,7 +2375,7 @@ function App() {
         <section className="dashboard-data-preview">
           <div className="preview-topline">
             <h3>Recent Mandi Records ({selectedCommodity})</h3>
-            <button className="text-link-button" onClick={() => setActivePage("Price Analytics")}>
+            <button className="text-link-button" onClick={() => navigateToPage("Price Analytics")}>
               View All in Price Analytics →
             </button>
           </div>
@@ -1809,7 +2403,7 @@ function App() {
               type="button"
               className="action-chip"
               style={{ background: "rgba(245, 158, 11, 0.15)", color: "#fde047", borderColor: "rgba(245, 158, 11, 0.35)", fontWeight: 700 }}
-              onClick={() => setActivePage("Price Shock Impact")}
+              onClick={() => navigateToPage("Price Shock Impact")}
               title="Simulate price shock impact on your basket"
             >
               ⚡ Simulate Price Shock
@@ -1860,7 +2454,8 @@ function App() {
               type="number"
               className="budget-number-input"
               value={monthlyBudget}
-              onChange={(e) => setMonthlyBudget(Math.max(0, Number(e.target.value) || 0))}
+              onChange={(e) => handleMonthlyBudgetChange(e.target.value)}
+              onBlur={flushMonthlyBudgetSave}
               placeholder="5000"
               min="0"
               step="100"
@@ -1913,7 +2508,7 @@ function App() {
           type="button"
           className="basket-plan-btn"
           id="see-price-impact-btn"
-          onClick={() => setActivePage("Price Shock Impact")}
+          onClick={() => navigateToPage("Price Shock Impact")}
         >
           See Price Impact →
         </button>
@@ -2046,8 +2641,11 @@ function App() {
               type="submit"
               className="primary-button add-food-submit-btn"
               id="save-food-btn"
+              disabled={isSavingBasket}
             >
-              {editingItemId ? "Save Changes" : "+ Add Food"}
+              {isSavingBasket
+                ? (editingItemId ? "Saving..." : "Adding...")
+                : (editingItemId ? "Save Changes" : "+ Add Food")}
             </button>
             {editingItemId && (
               <button
@@ -2097,8 +2695,14 @@ function App() {
           </div>
         </div>
 
-        {/* Clean Empty State when basket has no items */}
-        {basket.length === 0 ? (
+        {/* Loading state while retrieving persisted MongoDB basket, then empty state only if truly empty */}
+        {isUserDataLoading && !hasLoadedUserData ? (
+          <div className="empty-state" role="status" aria-live="polite">
+            <div className="empty-icon"><IconBasket /></div>
+            <h3>Loading your saved food basket...</h3>
+            <p>Retrieving your personal basket items and budget settings.</p>
+          </div>
+        ) : basket.length === 0 ? (
           <div className="empty-state">
             <div className="empty-icon"><IconBasket /></div>
             <h3>Your food basket is currently empty</h3>
@@ -2430,7 +3034,7 @@ function App() {
                   className="action-button-mini full-width"
                   onClick={() => {
                     addQuickStaple(price.commodity || selectedCommodity, 1, "kg", "Produce");
-                    setActivePage("My Food Basket");
+                    navigateToPage("My Food Basket");
                   }}
                 >
                   + Add to Food Basket
@@ -2456,6 +3060,11 @@ function App() {
       )}
     </section>
   );
+
+  // Mandatory Login Gate: unauthenticated users never reach the dashboard shell
+  if (!currentUser) {
+    return <AuthPage onAuthSuccess={handleAuthSuccess} />;
+  }
 
   return (
     <div className="app-shell">
@@ -2484,7 +3093,7 @@ function App() {
             <button
               key={page.name}
               className={`nav-item nav-item-${page.slug || "item"} ${activePage === page.name ? "active" : ""}`}
-              onClick={() => setActivePage(page.name)}
+              onClick={() => navigateToPage(page.name)}
             >
               <span className="nav-icon">{page.icon}</span>
               <span className="nav-label">{page.name}</span>
@@ -2523,24 +3132,104 @@ function App() {
           </div>
 
           <div className="topbar-right">
-            <h2 className="topbar-brand-heading">
-              Agricultural <span className="topbar-brand-accent">Intelligence</span>
-            </h2>
-            <div className="topbar-avatar-frame" title="Agri$wap Produce">
-              <img
-                src="/agri_avatar.jpg"
-                alt="Fresh agricultural produce"
-                className="topbar-avatar-img"
-                onError={(e) => {
-                  e.currentTarget.src = "/grow_with_agriculture.jpg";
-                }}
-              />
+            <div className="topbar-brand-cluster">
+              <h2 className="topbar-brand-heading">
+                <span className="topbar-brand-lead">Agricultural</span>{" "}
+                <span className="topbar-brand-accent">Intelligence</span>
+              </h2>
+              <div className="topbar-avatar-frame" title="Agri$wap Produce">
+                <img
+                  src="/agri_avatar.jpg"
+                  alt="Fresh agricultural produce"
+                  className="topbar-avatar-img"
+                  onError={(e) => {
+                    e.currentTarget.onerror = null;
+                    e.currentTarget.src = "/grow_with_agriculture.jpg";
+                  }}
+                />
+              </div>
             </div>
+
+            {currentUser && (
+              <div ref={profileMenuRef} className="topbar-auth-group">
+                <span className="topbar-section-divider" aria-hidden="true" />
+
+                <div className="topbar-profile-dock">
+                  <div className="topbar-user-badge">
+                    <TopbarUserAvatar key={currentUser.avatar || currentUser.email || "user"} user={currentUser} />
+                    <div className="topbar-user-info">
+                      <span className="topbar-user-name">{currentUser.name}</span>
+                      <span className="topbar-demo-tag">
+                        {currentUser.authType === "jwt"
+                          ? "Authenticated"
+                          : currentUser.provider === "google"
+                            ? "Google Sign-In"
+                            : "Demo Session"}
+                      </span>
+                    </div>
+                  </div>
+                  <span className="topbar-profile-divider" aria-hidden="true" />
+                  <button
+                    type="button"
+                    className="topbar-logout-btn"
+                    onClick={handleLogout}
+                    aria-label="Logout"
+                  >
+                    <IconLogout />
+                    <span>Logout</span>
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  className={`topbar-profile-trigger${isProfileMenuOpen ? " active" : ""}`}
+                  onClick={() => setIsProfileMenuOpen((prev) => !prev)}
+                  aria-expanded={isProfileMenuOpen}
+                  aria-haspopup="menu"
+                  aria-label="Open account menu"
+                >
+                  <TopbarUserAvatar key={`mobile-${currentUser.avatar || currentUser.email || "user"}`} user={currentUser} />
+                  <span className="topbar-profile-trigger-name">{currentUser.name}</span>
+                  <IconChevronDown rotated={isProfileMenuOpen} />
+                </button>
+
+                {isProfileMenuOpen && (
+                  <div className="topbar-profile-menu" role="menu" aria-label="Account menu">
+                    <div className="topbar-profile-menu-header">
+                      <TopbarUserAvatar key={`menu-${currentUser.avatar || currentUser.email || "user"}`} user={currentUser} />
+                      <div className="topbar-profile-menu-identity">
+                        <span className="topbar-profile-menu-name">{currentUser.name}</span>
+                        {currentUser.email && (
+                          <span className="topbar-profile-menu-email">{currentUser.email}</span>
+                        )}
+                        <span className="topbar-demo-tag">
+                          {currentUser.authType === "jwt"
+                            ? "Authenticated"
+                            : currentUser.provider === "google"
+                              ? "Google Sign-In"
+                              : "Demo Session"}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="topbar-profile-menu-divider" role="separator" />
+                    <button
+                      type="button"
+                      className="topbar-profile-menu-logout"
+                      role="menuitem"
+                      onClick={handleLogout}
+                    >
+                      <IconLogout />
+                      <span>Logout</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </header>
 
         {/* Global Error Alert */}
-        <div className="page-content">
+        <div ref={pageContentRef} className="page-content">
           {error && (
             <div className="error-message" role="alert">
               <span className="error-icon">!</span>
@@ -2578,10 +3267,13 @@ function App() {
             >
               <Suspense fallback={<PageLoadingFallback pageName="Price Shock Impact" />}>
                 <PriceShockImpact
+                  key={`shock-${currentUser.id}`}
                   basket={basket}
                   monthlyBudget={monthlyBudget}
                   isActive={activePage === "Price Shock Impact"}
-                  onNavigate={setActivePage}
+                  initialPreferences={userPreferences}
+                  onPreferencesChange={handleUpdatePreferences}
+                  onNavigate={navigateToPage}
                   onNavigateToSubstitution={handleNavigateToSubstitutionFromShock}
                   onNavigateToPrices={handleNavigateToPricesFromShock}
                 />
@@ -2596,18 +3288,26 @@ function App() {
             >
               <Suspense fallback={<PageLoadingFallback pageName="Food Substitution" />}>
                 <FoodSubstitution
-                  initialFood={activeFood || selectedCommodity || "Tomato"}
+                  key={`sub-${currentUser.id}`}
+                  userKey={currentUser.id}
+                  initialFood={activeFood || selectedCommodity || userPreferences.preferredCommodity || "Tomato"}
+                  initialPreferences={userPreferences}
+                  savedSubstitutions={savedSubstitutions}
+                  searchHistory={searchHistory}
+                  onPreferencesChange={handleUpdatePreferences}
+                  onSaveSubstitution={handleSaveSubstitution}
+                  onRecordHistory={handleRecordHistory}
                   onAddToBasket={(item) => {
                     addQuickStaple(item.name, item.quantity, item.unit, item.monthlyUsage);
                   }}
                   onNavigateToPrices={(commodityName) => {
                     setSelectedCommodity(commodityName);
                     getPrices(commodityName);
-                    setActivePage("Price Analytics");
+                    navigateToPage("Price Analytics");
                   }}
                   onNavigateToShock={(commodityName) => {
                     if (commodityName) setSelectedCommodity(commodityName);
-                    setActivePage("Price Shock Impact");
+                    navigateToPage("Price Shock Impact");
                   }}
                 />
               </Suspense>
@@ -2621,10 +3321,14 @@ function App() {
             >
               <Suspense fallback={<PageLoadingFallback pageName="Price Analytics" />}>
                 <PriceAnalytics
-                  initialCommodity={selectedCommodity || "Tomato"}
+                  key={`prices-${currentUser.id}`}
+                  initialCommodity={selectedCommodity || userPreferences.preferredCommodity || "Tomato"}
+                  initialPreferences={userPreferences}
+                  onPreferencesChange={handleUpdatePreferences}
+                  onRecordHistory={handleRecordHistory}
                   onNavigateToShock={(commodityName) => {
                     if (commodityName) setSelectedCommodity(commodityName);
-                    setActivePage("Price Shock Impact");
+                    navigateToPage("Price Shock Impact");
                   }}
                 />
               </Suspense>

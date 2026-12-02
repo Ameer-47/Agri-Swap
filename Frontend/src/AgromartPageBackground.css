@@ -1,0 +1,798 @@
+@import url("https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,700;0,6..96,900;1,6..96,700;1,6..96,900&family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@700;900&family=Italiana&family=Playfair+Display:ital,wght@0,700;0,900;1,700;1,900&family=Yeseva+One&display=swap");
+
+/* ==========================================================================
+   AGROMART — GRAND, VIBRANT AGRICULTURAL WORLD BACKGROUND STYLES
+   ========================================================================== */
+
+.agromart-bg-viewport {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+  user-select: none;
+}
+
+/* 1. Master High-Resolution Panoramic Landscape Layer (Directly Complements Form Image) */
+/* Unified Background Palette & Format Across Login & Signup */
+.agromart-panoramic-photo-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background-size: cover;
+  background-position: center center;
+  background-repeat: no-repeat;
+  transition: background-image 0.8s ease-in-out, filter 0.8s ease-in-out;
+  z-index: 1;
+  filter: contrast(1.05) saturate(1.08) brightness(0.96);
+}
+
+/* 2. Solar Backlight Halo & Center Focus Aura Behind Form Card (Tuscan Gold Harmony) */
+.agromart-center-solar-aura {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 900px;
+  height: 900px;
+  border-radius: 50%;
+  background: radial-gradient(circle,
+      rgba(254, 240, 138, 0.28) 0%,
+      rgba(251, 191, 36, 0.16) 35%,
+      rgba(245, 158, 11, 0.08) 55%,
+      transparent 72%);
+  pointer-events: none;
+  z-index: 2;
+  animation: agroPulseAura 6s ease-in-out infinite alternate;
+}
+
+/* 2B. Serene Morning Dawn Clearance Aura (Behind Signup Greek Mu Card) */
+.agromart-center-dawn-aura {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 900px;
+  height: 900px;
+  border-radius: 50%;
+  background: radial-gradient(circle,
+      rgba(240, 249, 255, 0.24) 0%,
+      rgba(224, 242, 254, 0.14) 35%,
+      rgba(254, 243, 199, 0.08) 55%,
+      transparent 72%);
+  pointer-events: none;
+  z-index: 2;
+  animation: agroPulseAura 8s ease-in-out infinite alternate;
+}
+
+@keyframes agroPulseAura {
+  0% {
+    transform: translate(-50%, -50%) scale(0.96);
+    opacity: 0.85;
+  }
+
+  100% {
+    transform: translate(-50%, -50%) scale(1.04);
+    opacity: 1;
+  }
+}
+
+/* 3. Soft Ambient Golden Sunbeams & Crepuscular Rays */
+.agromart-ambient-sunlight {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 520px;
+  background: radial-gradient(ellipse at 50% 0%,
+      rgba(254, 240, 138, 0.35) 0%,
+      rgba(251, 191, 36, 0.20) 36%,
+      rgba(234, 88, 12, 0.08) 64%,
+      transparent 84%);
+  pointer-events: none;
+  z-index: 3;
+  mix-blend-mode: screen;
+}
+
+.agromart-ambient-godrays {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(135deg,
+      rgba(254, 243, 199, 0.12) 0%,
+      rgba(254, 243, 199, 0.04) 30%,
+      transparent 55%),
+    linear-gradient(160deg,
+      rgba(254, 240, 138, 0.08) 0%,
+      transparent 45%);
+  pointer-events: none;
+  z-index: 3;
+  mix-blend-mode: screen;
+}
+
+/* 3B. Soft Ambient Morning Dawn Mist & Diffuse Horizon Light */
+.agromart-ambient-dawn-mist {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 540px;
+  background: radial-gradient(ellipse at 50% 0%,
+      rgba(240, 249, 255, 0.28) 0%,
+      rgba(224, 242, 254, 0.16) 40%,
+      transparent 78%);
+  pointer-events: none;
+  z-index: 3;
+  mix-blend-mode: screen;
+}
+
+/* 4. Peripheral Cinematic Focus Vignette (Directs focus to the center form - Neutral Slate/Warmth, NO DARK GREEN) */
+.agromart-focus-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 50%,
+      transparent 45%,
+      rgba(15, 23, 42, 0.12) 75%,
+      rgba(15, 23, 42, 0.28) 100%);
+  pointer-events: none;
+  z-index: 4;
+}
+
+/* 5. Full-Screen Vector SVG Canvas */
+.agromart-svg-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 5;
+}
+
+/* Hero Letters Display Font with Classical Luxury Brand Identity */
+.agromart-hero-letter {
+  font-family: "Cinzel Decorative", "Cinzel", "Playfair Display", "Bodoni Moda", Georgia, serif;
+  font-size: 142px;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  text-anchor: middle;
+  dominant-baseline: alphabetic;
+  text-rendering: optimizeLegibility;
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
+  user-select: none;
+}
+
+.agro-letter-facet-sheen {
+  pointer-events: none !important;
+  mix-blend-mode: overlay;
+}
+
+/* Layered 3D Multi-Pass Typography Classes */
+.agro-letter-deep-shadow,
+.agro-letter-extrusion,
+.agro-letter-ambient-medallion {
+  pointer-events: none !important;
+}
+
+.agro-letter-rim-catchlight {
+  pointer-events: none !important;
+  mix-blend-mode: screen;
+}
+
+/* Gentle, Organic Natural Floating (Preserves SVG ViewBox Space via transform-box) */
+.agro-float-wrap {
+  transform-box: fill-box;
+  transform-origin: center center;
+  will-change: transform;
+}
+
+.agro-float-1 {
+  animation: agroGentleFloat1 6.8s ease-in-out infinite;
+}
+
+.agro-float-2 {
+  animation: agroGentleFloat2 7.6s ease-in-out infinite 0.8s;
+}
+
+.agro-float-3 {
+  animation: agroGentleFloat3 7.2s ease-in-out infinite 1.8s;
+}
+
+.agro-float-4 {
+  animation: agroGentleFloat4 8.2s ease-in-out infinite 1.2s;
+}
+
+.agro-float-5 {
+  animation: agroGentleFloat5 6.8s ease-in-out infinite 0.4s;
+}
+
+.agro-float-6 {
+  animation: agroGentleFloat6 7.8s ease-in-out infinite 2.0s;
+}
+
+.agro-float-7 {
+  animation: agroGentleFloat7 7.4s ease-in-out infinite 1.0s;
+}
+
+.agro-float-8 {
+  animation: agroGentleFloat8 8.0s ease-in-out infinite 2.6s;
+}
+
+@keyframes agroGentleFloat1 {
+
+  0%,
+  100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+
+  50% {
+    transform: translateY(-8px) rotate(0.3deg);
+  }
+}
+
+@keyframes agroGentleFloat2 {
+
+  0%,
+  100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+
+  50% {
+    transform: translateY(-7px) rotate(-0.3deg);
+  }
+}
+
+@keyframes agroGentleFloat3 {
+
+  0%,
+  100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+
+  50% {
+    transform: translateY(-8px) rotate(0.2deg);
+  }
+}
+
+@keyframes agroGentleFloat4 {
+
+  0%,
+  100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+
+  50% {
+    transform: translateY(-6px) rotate(-0.3deg);
+  }
+}
+
+@keyframes agroGentleFloat5 {
+
+  0%,
+  100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+
+  50% {
+    transform: translateY(-8px) rotate(0.3deg);
+  }
+}
+
+@keyframes agroGentleFloat6 {
+
+  0%,
+  100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+
+  50% {
+    transform: translateY(-7px) rotate(-0.3deg);
+  }
+}
+
+@keyframes agroGentleFloat7 {
+
+  0%,
+  100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+
+  50% {
+    transform: translateY(-8px) rotate(0.2deg);
+  }
+}
+
+@keyframes agroGentleFloat8 {
+
+  0%,
+  100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+
+  50% {
+    transform: translateY(-6px) rotate(-0.3deg);
+  }
+}
+
+/* Non-interactive decorative letters: strictly disable pointer events */
+.agromart-letter-group:not(.agro-interactive-letter) {
+  pointer-events: none !important;
+}
+
+/* ==========================================================================
+   EXCLUSIVE INTERACTIVE MOUSE-HOVER EFFECT — ONLY FOR CAPITAL 'A' AND 'M'
+   Hover effect applies STRICTLY and EXCLUSIVELY to Capital A and Capital M.
+   G, R, O, A(2nd), R(2nd), T and all produce remain completely unreactive.
+   ========================================================================== */
+.agro-interactive-letter {
+  pointer-events: auto !important;
+  cursor: pointer;
+}
+
+.agro-letter-scale-stage {
+  transform-box: fill-box;
+  transform-origin: center center;
+  transition: transform 0.62s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.agro-interactive-letter:hover .agro-letter-scale-stage,
+.agro-interactive-letter.is-hovered .agro-letter-scale-stage {
+  transform: translateY(-10px) scale(1.16);
+}
+
+/* Base Letter Glyph Stack (Co-ordinated identical A & M in normal state) */
+.agro-letter-base,
+.agro-letter-rim-catchlight,
+.agro-letter-facet-sheen,
+.agro-letter-resting-ornament {
+  opacity: 1;
+  transition: opacity 0.5s cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+.agro-interactive-letter:hover .agro-letter-base,
+.agro-interactive-letter.is-hovered .agro-letter-base,
+.agro-interactive-letter:hover .agro-letter-rim-catchlight,
+.agro-interactive-letter.is-hovered .agro-letter-rim-catchlight,
+.agro-interactive-letter:hover .agro-letter-facet-sheen,
+.agro-interactive-letter.is-hovered .agro-letter-facet-sheen,
+.agro-interactive-letter:hover .agro-letter-resting-ornament,
+.agro-interactive-letter.is-hovered .agro-letter-resting-ornament {
+  opacity: 0.04;
+}
+
+/* Hover Letter Overlay Glyph & Blooming Botanical Wreath (Hidden at rest, blooms on hover) */
+.agro-letter-hover {
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.52s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, filter;
+}
+
+.agro-hover-bloom-wreath {
+  transform-box: fill-box;
+  transform-origin: center center;
+  transform: scale(0.76) rotate(-10deg);
+  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.agro-interactive-letter:hover .agro-hover-bloom-wreath,
+.agro-interactive-letter.is-hovered .agro-hover-bloom-wreath,
+.agro-letter-hover.is-visible .agro-hover-bloom-wreath {
+  transform: scale(1) rotate(0deg);
+}
+
+.agro-hover-crown-spin {
+  transform-box: fill-box;
+  transform-origin: center center;
+  animation: agroSlowCrownRotate 24s linear infinite;
+}
+
+.agro-hover-crown-counter {
+  transform-box: fill-box;
+  transform-origin: center center;
+  animation: agroSlowCrownCounter 32s linear infinite;
+}
+
+.agro-hover-pulse-aura {
+  transform-box: fill-box;
+  transform-origin: center center;
+  animation: agroHoverAuraBreathe 3.2s ease-in-out infinite alternate;
+}
+
+.agro-hover-butterfly-flutter {
+  transform-box: fill-box;
+  transform-origin: center center;
+  animation: agroButterflyFlutter 1.45s ease-in-out infinite alternate;
+}
+
+.agro-hover-spark-rise-1 {
+  animation: agroHoverSparkFloat 2.8s ease-in-out infinite alternate;
+}
+
+.agro-hover-spark-rise-2 {
+  animation: agroHoverSparkFloat 3.4s ease-in-out infinite alternate-reverse 0.5s;
+}
+
+@keyframes agroButterflyFlutter {
+  0% {
+    transform: translateY(0px) scaleX(1) rotate(-3deg);
+  }
+  50% {
+    transform: translateY(-4px) scaleX(0.72) rotate(2deg);
+  }
+  100% {
+    transform: translateY(-2px) scaleX(1) rotate(-1deg);
+  }
+}
+
+@keyframes agroHoverSparkFloat {
+  0% {
+    transform: translateY(2px) scale(0.88);
+    opacity: 0.65;
+  }
+  100% {
+    transform: translateY(-10px) scale(1.18);
+    opacity: 1;
+  }
+}
+
+@keyframes agroHoverAuraBreathe {
+  0% {
+    transform: scale(0.94);
+    opacity: 0.85;
+  }
+  100% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+}
+
+@keyframes agroSlowCrownRotate {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes agroSlowCrownCounter {
+  from {
+    transform: rotate(360deg);
+  }
+
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+/* Activate hover on both CSS :hover and React is-hovered / is-visible */
+.agro-interactive-letter:hover .agro-letter-hover,
+.agro-interactive-letter.is-hovered .agro-letter-hover,
+.agro-letter-hover.is-visible {
+  opacity: 1;
+}
+
+/* ==========================================================================
+   PAGE-TAILORED BEAUTIFUL HOVER ANIMATIONS FOR CAPITAL A AND M ONLY
+   - Sign In Page: Radiant Golden Solar Sunburst & Molten Topaz Flare
+   - Create Account Page: Celestial Dewy Crystalline Aurora & Mint-Emerald Radiance
+   ========================================================================== */
+/* 1. Solar Sunburst Hover Animation (Sign In Page) */
+.agro-interactive-letter:hover .agro-letter-hover-solar,
+.agro-interactive-letter.is-hovered .agro-letter-hover-solar,
+.agro-letter-hover-solar.is-visible {
+  animation: agroShimmerSolarPulse 2.2s ease-in-out infinite alternate;
+}
+
+/* 2. Crystalline Dawn Aurora Hover Animation (Create Account Page) */
+.agro-interactive-letter:hover .agro-letter-hover-dawn,
+.agro-interactive-letter.is-hovered .agro-letter-hover-dawn,
+.agro-letter-hover-dawn.is-visible {
+  animation: agroShimmerDawnPulse 2.2s ease-in-out infinite alternate;
+}
+
+/* Backward compatibility classes */
+.agro-interactive-letter:hover .agro-letter-hover-a,
+.agro-interactive-letter.is-hovered .agro-letter-hover-a,
+.agro-letter-hover-a.is-visible {
+  animation: agroShimmerSolarPulse 2.2s ease-in-out infinite alternate;
+}
+
+.agro-interactive-letter:hover .agro-letter-hover-m,
+.agro-interactive-letter.is-hovered .agro-letter-hover-m,
+.agro-letter-hover-m.is-visible {
+  animation: agroShimmerDawnPulse 2.2s ease-in-out infinite alternate;
+}
+
+/* Food cluster & botanical fruit accents stay completely untouched and pristine on hover */
+.agro-food-cluster,
+.agro-botanical-accent {
+  pointer-events: none !important;
+  user-select: none;
+  opacity: 0.94;
+  transition: opacity 0.4s ease;
+}
+
+/* Solar Sunburst Keyframes: Radiant Golden Champagne & Honey Sunbeam Corona */
+@keyframes agroShimmerSolarPulse {
+  0% {
+    filter:
+      drop-shadow(0 0 16px rgba(251, 191, 36, 0.85)) drop-shadow(0 0 34px rgba(245, 158, 11, 0.65));
+  }
+
+  50% {
+    filter:
+      drop-shadow(0 0 26px rgba(254, 240, 138, 1)) drop-shadow(0 0 48px rgba(245, 158, 11, 0.95)) drop-shadow(0 0 12px #ffffff);
+  }
+
+  100% {
+    filter:
+      drop-shadow(0 0 18px rgba(251, 146, 60, 0.88)) drop-shadow(0 0 36px rgba(234, 88, 12, 0.62));
+  }
+}
+
+/* Crystalline Dawn Aurora Keyframes: Opalescent Aqua-Sapphire & Dewy Pearl Corona */
+@keyframes agroShimmerDawnPulse {
+  0% {
+    filter:
+      drop-shadow(0 0 16px rgba(56, 189, 248, 0.85)) drop-shadow(0 0 34px rgba(16, 185, 129, 0.65));
+  }
+
+  50% {
+    filter:
+      drop-shadow(0 0 26px rgba(224, 242, 254, 1)) drop-shadow(0 0 48px rgba(34, 211, 238, 0.95)) drop-shadow(0 0 12px #ffffff);
+  }
+
+  100% {
+    filter:
+      drop-shadow(0 0 18px rgba(45, 212, 191, 0.88)) drop-shadow(0 0 36px rgba(99, 102, 241, 0.65));
+  }
+}
+
+/* Architectural Top Horizon Watermark */
+.agromart-watermark-text {
+  font-family: "Cinzel", "Playfair Display", Georgia, serif;
+  font-size: 36px;
+  font-weight: 850;
+  letter-spacing: 0.52em;
+  transition: filter 0.6s ease;
+}
+
+.agromart-bg-login .agromart-watermark-text {
+  filter: drop-shadow(0 2px 10px rgba(45, 18, 2, 0.85)) drop-shadow(0 0 22px rgba(245, 158, 11, 0.55));
+}
+
+.agromart-bg-signup .agromart-watermark-text {
+  filter: drop-shadow(0 2px 10px rgba(2, 32, 22, 0.85)) drop-shadow(0 0 22px rgba(16, 185, 129, 0.55));
+}
+
+/* 4. Multi-Colored Floating Fireflies & Shimmer Particles */
+.agromart-pollen-field {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.pollen-dot {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(0.4px);
+  will-change: transform, opacity;
+}
+
+/* Radiant Golden Honey Fireflies */
+.gold-spark {
+  background: radial-gradient(circle, #fffbeb 0%, #fef08a 35%, #f59e0b 80%, transparent 100%);
+  box-shadow: 0 0 12px rgba(245, 158, 11, 0.7), 0 0 22px rgba(254, 240, 138, 0.4);
+  animation: floatFireflyVibrant 10s ease-in-out infinite alternate;
+}
+
+/* Emerald Dew Sparks */
+.emerald-spark {
+  background: radial-gradient(circle, #ecfdf5 0%, #6ee7b7 40%, #10b981 80%, transparent 100%);
+  box-shadow: 0 0 12px rgba(16, 185, 129, 0.7), 0 0 20px rgba(110, 231, 183, 0.35);
+  animation: floatFireflyVibrant 13s ease-in-out infinite alternate 1.5s;
+}
+
+/* Turquoise / Teal Shimmers */
+.teal-spark {
+  background: radial-gradient(circle, #f0fdfa 0%, #5eead4 40%, #0d9488 80%, transparent 100%);
+  box-shadow: 0 0 12px rgba(13, 148, 136, 0.7);
+  animation: floatFireflyVibrant 11s ease-in-out infinite alternate 3s;
+}
+
+/* Amethyst Purple Shimmers */
+.purple-spark {
+  background: radial-gradient(circle, #faf5ff 0%, #d8b4fe 40%, #8b5cf6 80%, transparent 100%);
+  box-shadow: 0 0 12px rgba(139, 92, 246, 0.7), 0 0 20px rgba(216, 180, 254, 0.35);
+  animation: floatFireflyVibrant 12s ease-in-out infinite alternate 2.5s;
+}
+
+/* Warm Sunset Amber / Coral */
+.amber-spark {
+  background: radial-gradient(circle, #fff7ed 0%, #fdba74 40%, #ea580c 80%, transparent 100%);
+  box-shadow: 0 0 12px rgba(234, 88, 12, 0.65);
+  animation: floatFireflyVibrant 11s ease-in-out infinite alternate 0.8s;
+}
+
+/* Balanced Firefly Positions Framing the Outer Canvas */
+.p1 {
+  width: 7px;
+  height: 7px;
+  top: 16%;
+  left: 8%;
+}
+
+.p2 {
+  width: 9px;
+  height: 9px;
+  top: 36%;
+  left: 14%;
+  animation-duration: 12s;
+}
+
+.p3 {
+  width: 6px;
+  height: 6px;
+  top: 66%;
+  left: 9%;
+  animation-duration: 10s;
+}
+
+.p4 {
+  width: 8px;
+  height: 8px;
+  top: 82%;
+  left: 22%;
+  animation-duration: 13s;
+}
+
+.p5 {
+  width: 8px;
+  height: 8px;
+  top: 15%;
+  right: 9%;
+  animation-duration: 10s;
+}
+
+.p6 {
+  width: 9px;
+  height: 9px;
+  top: 40%;
+  right: 15%;
+  animation-duration: 14s;
+}
+
+.p7 {
+  width: 6px;
+  height: 6px;
+  top: 64%;
+  right: 8%;
+  animation-duration: 11s;
+}
+
+.p8 {
+  width: 10px;
+  height: 10px;
+  top: 84%;
+  right: 20%;
+  animation-duration: 15s;
+}
+
+.p9 {
+  width: 7px;
+  height: 7px;
+  top: 25%;
+  left: 18%;
+}
+
+.p10 {
+  width: 8px;
+  height: 8px;
+  top: 72%;
+  right: 26%;
+}
+
+.p11 {
+  width: 7px;
+  height: 7px;
+  top: 22%;
+  right: 20%;
+}
+
+.p12 {
+  width: 6px;
+  height: 6px;
+  top: 52%;
+  left: 7%;
+}
+
+.p13 {
+  width: 7px;
+  height: 7px;
+  top: 46%;
+  right: 8%;
+}
+
+.p14 {
+  width: 6px;
+  height: 6px;
+  top: 76%;
+  left: 16%;
+}
+
+@keyframes floatFireflyVibrant {
+  0% {
+    transform: translateY(0) translateX(0) scale(1);
+    opacity: 0.50;
+  }
+
+  40% {
+    transform: translateY(-20px) translateX(12px) scale(1.25);
+    opacity: 0.95;
+  }
+
+  75% {
+    transform: translateY(-34px) translateX(-8px) scale(0.95);
+    opacity: 0.60;
+  }
+
+  100% {
+    transform: translateY(-46px) translateX(8px) scale(1.15);
+    opacity: 0.85;
+  }
+}
+
+/* 6. Central Form Focus Soft Shield (Page-Tailored Warm Solar Aura vs Misty Dawn Emerald Aura) */
+.agromart-form-clearance-shield {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 680px;
+  height: 680px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 4;
+  transition: background 0.7s ease-in-out;
+}
+
+.agromart-bg-login .agromart-form-clearance-shield {
+  background: radial-gradient(circle,
+      rgba(254, 240, 138, 0.24) 0%,
+      rgba(245, 158, 11, 0.12) 45%,
+      transparent 72%);
+}
+
+.agromart-bg-signup .agromart-form-clearance-shield {
+  background: radial-gradient(circle,
+      rgba(209, 250, 229, 0.22) 0%,
+      rgba(16, 185, 129, 0.11) 45%,
+      transparent 72%);
+}
+
+/* Responsive Scaling: keep bold scale across wide screens and comfortable outer framing on smaller viewports */
+@media (max-width: 1399px) {
+  .agromart-hero-letter {
+    font-size: 122px;
+  }
+}
+
+@media (max-width: 1120px) {
+  .agromart-hero-letter {
+    font-size: 108px;
+  }
+}
+
+@media (max-width: 768px) {
+  .agromart-watermark-text {
+    font-size: 24px;
+    letter-spacing: 0.34em;
+  }
+}

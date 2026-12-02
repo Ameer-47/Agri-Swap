@@ -8,6 +8,13 @@
 *.env
 !.env.example
 Backend/.env
+*.pem
+*.key
+*.p12
+*.pfx
+*credentials*.json
+*serviceAccount*.json
+*service-account*.json
 
 # 2. Dependency Directories
 node_modules/
@@ -94,8 +101,58 @@ ML/image_recognition/*.tmp
 *.tflite.download.tmp
 ML/image_recognition/*.tflite
 
-# 11. Testing & IDE scratch
+# 11. Testing, Backups & Scratch Artifacts
 .system_generated/
+scratch/
+scratch_*
+Frontend/backup_pre_compactness/
+*_test_copy.db
+%TEMP%/
+
+# 12. Unused Frontend/public Candidate & Iteration Assets
+Frontend/public/agri_food_editorial.jpg
+Frontend/public/agri_food_editorial_alt.jpg
+Frontend/public/agri_garden_landscape.jpg
+Frontend/public/agri_garden_m_mu.jpg
+Frontend/public/agri_harvest_garden.jpg
+Frontend/public/agri_orchard_garden.jpg
+Frontend/public/agri_swap_clean_farm_landscape.jpg
+Frontend/public/agri_swap_greek_mu_artwork_bright_backup.jpg
+Frontend/public/agri_swap_greek_mu_food_garden.jpg
+Frontend/public/agri_swap_greek_mu_food_landscape.jpg
+Frontend/public/agri_swap_greek_mu_landscape_artwork.jpg
+Frontend/public/agri_swap_greek_mu_symbol_artwork.jpg
+Frontend/public/agri_swap_greek_uppercase_mu_artwork.jpg
+Frontend/public/auth_artistic_a_garden.svg
+Frontend/public/auth_bg_farm_m.jpg
+Frontend/public/auth_bg_outer_landscape.jpg
+Frontend/public/auth_botanical_letter_a.png
+Frontend/public/auth_botanical_letter_a.svg
+Frontend/public/auth_botanical_letter_a@2x.png
+Frontend/public/auth_botanical_letter_m.png
+Frontend/public/auth_botanical_letter_m.svg
+Frontend/public/auth_botanical_letter_m@2x.png
+Frontend/public/auth_card_farm_a.jpg
+Frontend/public/auth_card_garden_mu.jpg
+Frontend/public/auth_form_botanical_capital_a.png
+Frontend/public/auth_panoramic_landscape.jpg
+Frontend/public/auth_reference_capital_a.png
+Frontend/public/auth_reference_capital_a_sculpture.png
+Frontend/public/fruit_fill_apple.jpg
+Frontend/public/fruit_fill_banana.jpg
+Frontend/public/fruit_fill_grapes.jpg
+Frontend/public/fruit_fill_mango.jpg
+Frontend/public/fruit_fill_orange.jpg
+Frontend/public/fruit_fill_pineapple.jpg
+Frontend/public/fruit_fill_pomegranate.jpg
+Frontend/public/fruit_fill_strawberry.jpg
+Frontend/public/lush_field_background.jpg
+Frontend/public/ref_crop_a_preview.png
+Frontend/public/ref_crop_m_preview.png
+Frontend/public/ref_left_half.png
+Frontend/public/ref_letter_a_clean.png
+Frontend/public/ref_right_half.png
+Frontend/public/reference_capital_a_exact.png
 
 # Runtime PID files
 Backend/data/*.pid

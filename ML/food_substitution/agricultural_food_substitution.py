@@ -986,9 +986,17 @@ def get_available_substitution_foods():
         "foods": food_list
     }
 
+def get_unit_to_kg_factor(unit):
+    clean = str(unit or "kg").strip().lower()
+    if clean in ("g", "ml"):
+        return 0.001
+    return 1.0
+
+
 def get_single_food_substitutions(food_name, quantity=1.0, unit="kg", preference="balanced", top_n=10):
     food_clean = food_name.strip()
     norm = food_clean.lower()
+    unit_factor = get_unit_to_kg_factor(unit)
 
     matches = substitution_df[
         substitution_df["Food"].str.strip().str.lower() == norm
@@ -1006,7 +1014,7 @@ def get_single_food_substitutions(food_name, quantity=1.0, unit="kg", preference
     orig_nut_raw = find_best_nutrition(food_clean)
     orig_nut = extract_nutrition_profile(orig_nut_raw)
     orig_price_per_kg = MARKET_PRICES.get(norm)
-    orig_total_cost = round(orig_price_per_kg * quantity, 1) if orig_price_per_kg is not None else None
+    orig_total_cost = round(orig_price_per_kg * quantity * unit_factor, 1) if orig_price_per_kg is not None else None
 
     # Retrieve price risk
     price_risk_val = "Unknown"
@@ -1068,10 +1076,10 @@ def get_single_food_substitutions(food_name, quantity=1.0, unit="kg", preference
         )
         match_score = round(score_val * 100, 1)
 
-        # Price & Savings calculation
+        # Price & Savings calculation (converting g/ml into kg/litre equivalents)
         alt_price_per_kg = MARKET_PRICES.get(alt_norm)
         if orig_total_cost is not None and alt_price_per_kg is not None:
-            alt_total_cost = round(alt_price_per_kg * rec_qty, 1)
+            alt_total_cost = round(alt_price_per_kg * rec_qty * unit_factor, 1)
             savings = round(orig_total_cost - alt_total_cost, 1)
             savings_pct = round((savings / orig_total_cost) * 100, 1) if orig_total_cost > 0 else 0.0
         else:

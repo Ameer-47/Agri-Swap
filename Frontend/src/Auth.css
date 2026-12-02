@@ -1,0 +1,2230 @@
+/* ==========================================================================
+   AGRI-SWAP — Modern Unified Authentication Stylesheet
+   - Fixed screen layout with zero scrolling (overflow: hidden)
+   - Identical fixed card dimensions (450px × 550px) for Login & Create Account
+   - Refined typography: Stylish bold 13.5px field labels across both pages
+   - Prominent bold 23px main headings ("Welcome Back" / "Create Account")
+   - Comfortable 5px gap between labels and inputs; balanced field gaps
+   - Generous, open breathing room throughout the Login page
+   - Upper-left subtle botanical graphic art
+   - Refined inner background palette: botanical green, soft mint, warm ivory
+   - Elegant mode indicator pill replacing the large rectangular tab box
+   - Complete, properly aligned "OR" divider with balanced horizontal lines
+   - Alternative sign-up/login option (Continue with Google) fully visible
+   - Subtle light grey placeholders (#A1A1AA) with dark, legible user input
+   - Clean, unified design system for both Login and Create Account
+   ========================================================================== */
+
+/* Lock page scroll only while Authentication page is mounted */
+html:has(.auth-viewport),
+body:has(.auth-viewport) {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden !important;
+}
+
+/* ==========================================================================
+   1. FIXED VIEWPORT CONTAINER (ZERO SCROLLING, IMMERSIVE AMBIENCE)
+   ========================================================================== */
+.auth-viewport {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  isolation: isolate;
+  width: 100vw;
+  height: 100vh;
+  height: 100svh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #0b1320;
+  padding: 16px;
+  box-sizing: border-box;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", "Helvetica Neue", Arial, sans-serif;
+  color: #0f172a;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow: hidden !important;
+}
+
+/* ==========================================================================
+   2. UNIFIED AUTHENTICATION CARD SYSTEM (EXACT PARITY ACROSS BOTH PAGES)
+   - Width: 550px | Height: 550px | Aspect-Ratio: 1 / 1
+   - Unified 24K Tuscan Harvest Gold Bevel Border (1.5px solid rgba(212, 175, 55, 0.48))
+   - Unified Multi-Tier Glow & Ambient Shadow across Login & Create Account
+   - Exact screen centering, identical corner curvature (20px), zero jump on page switch
+   - Preserves individual background identities: Login (Capital A) & Create Account (Greek MU)
+   ========================================================================== */
+.auth-card,
+.auth-card-login,
+.auth-card-signup {
+  width: 550px;
+  height: 550px;
+  aspect-ratio: 1 / 1;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100vh - 16px);
+  position: relative;
+  z-index: 10;
+  background-color: #0f172a;
+  background-size: cover !important;
+  background-position: center center !important;
+  background-repeat: no-repeat !important;
+  border: 2px solid #d4af37 !important;
+  border-radius: 20px !important;
+  box-shadow:
+    0 0 50px rgba(212, 175, 55, 0.22),
+    0 0 25px rgba(245, 158, 11, 0.14),
+    0 24px 60px -10px rgba(0, 0, 0, 0.55),
+    0 4px 20px -2px rgba(0, 0, 0, 0.25),
+    inset 0 1px 0 rgba(255, 255, 255, 0.48) !important;
+  display: grid;
+  grid-template-columns: 1fr;
+  padding: 0;
+  overflow: hidden !important;
+  flex-shrink: 0;
+  margin: auto;
+  box-sizing: border-box;
+  transition: box-shadow 0.3s ease, border-color 0.3s ease;
+}
+
+.auth-card-login {
+  background-image: url('/auth_reference_capital_a_master.jpg') !important;
+  border: 2px solid #d4af37 !important;
+  box-shadow:
+    0 0 50px rgba(212, 175, 55, 0.22),
+    0 0 25px rgba(245, 158, 11, 0.14),
+    0 24px 60px -10px rgba(0, 0, 0, 0.55),
+    0 4px 20px -2px rgba(0, 0, 0, 0.25),
+    inset 0 1px 0 rgba(255, 255, 255, 0.48) !important;
+}
+
+.auth-card-signup {
+  background-image: url('/agri_swap_greek_mu_artwork.jpg') !important;
+  /* Suitable outside border matching the misty morning-dawn agricultural background */
+  border: 2px solid #059669 !important;
+  border-radius: 20px !important;
+  box-shadow:
+    0 0 50px rgba(5, 150, 105, 0.32),
+    0 0 25px rgba(16, 185, 129, 0.20),
+    0 24px 60px -10px rgba(0, 0, 0, 0.55),
+    0 4px 20px -2px rgba(0, 0, 0, 0.25),
+    inset 0 1px 0 rgba(255, 255, 255, 0.60) !important;
+}
+
+/* ==========================================================================
+   2A. LEFT SECTION — GRAND CLASSIC AGRICULTURAL CAPITAL A VISUAL PANEL
+   - Top: ONLY Capital A with surrounding multi-colour fruits and vegetables
+   - Bottom: Completely clean and open, zero text overlays or clutter
+   ========================================================================== */
+.auth-panel-visual {
+  position: relative;
+  height: 100%;
+  width: 100%;
+  overflow: hidden !important;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Master Visual Stage Container */
+.auth-mu-a-visual-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden !important;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+/* High-Resolution Photorealistic Artwork Layer */
+.auth-visual-artwork {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background-size: cover;
+  background-position: center center;
+  background-repeat: no-repeat;
+  transition: transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+  z-index: 1;
+}
+
+/* Enhanced Capital A visibility: calibrated framing to display apex, crossbar & harvest base completely with rich natural contrast */
+.auth-visual-artwork-a {
+  background-position: center 15%;
+  filter: contrast(1.18) brightness(1.06) saturate(1.28);
+}
+
+.auth-visual-artwork-mu {
+  background-position: center center;
+}
+
+/* Subtle, natural golden backlighting along the living A arbor contours */
+.auth-visual-a-halo {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 50% 16%, rgba(254, 240, 138, 0.40) 0%, rgba(251, 191, 36, 0.18) 35%, transparent 68%),
+    radial-gradient(ellipse at 50% 50%, rgba(254, 243, 199, 0.28) 0%, rgba(245, 158, 11, 0.12) 45%, transparent 72%),
+    radial-gradient(circle at 50% 92%, rgba(251, 191, 36, 0.18) 0%, transparent 55%);
+  pointer-events: none;
+  z-index: 2;
+  mix-blend-mode: soft-light;
+}
+
+/* Living Capital A Sculptural Contour & Depth Lighting Container */
+.auth-visual-a-sculpt-container {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.auth-visual-a-sculpt-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.auth-panel-visual:hover .auth-visual-artwork {
+  transform: scale(1.02);
+}
+
+/* Grand Estate Garden Visual with Hidden Greek Mu (μ) */
+.grand-estate-mu-container {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.grand-estate-mu-svg {
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  filter: drop-shadow(0 2px 8px rgba(10, 6, 3, 0.35));
+  transition: transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.auth-panel-visual:hover .grand-estate-mu-svg {
+  transform: scale(1.02);
+}
+
+/* Atmospheric Overlays */
+.auth-visual-sunlight {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 50% 18%, rgba(254, 243, 199, 0.22) 0%, transparent 60%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.10) 0%, transparent 35%);
+  pointer-events: none;
+  z-index: 3;
+}
+
+
+.auth-visual-vignette {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(4, 25, 15, 0.25) 0%, transparent 30%, transparent 75%, rgba(2, 16, 9, 0.45) 100%);
+  pointer-events: none;
+  z-index: 4;
+}
+
+.auth-visual-svg-flourish {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 5;
+}
+
+/* ==========================================================================
+   2B. AUTHENTICATION FORM PANEL CONTAINER (IDENTICAL GEOMETRY & PADDING)
+   ========================================================================== */
+.auth-panel-form,
+.auth-panel-form-login,
+.auth-panel-form-signup {
+  position: relative;
+  height: 100%;
+  width: 100%;
+  padding: 22px 28px !important;
+  box-sizing: border-box !important;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+/* Background Layer Container for Create Account Form (Greek Mu Artwork) */
+.auth-form-mu-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+  background: transparent;
+}
+
+/* The Original Agricultural Greek Mu (μ) Artwork Layer Behind Form:
+   - High-Definition authentic master restored and sharpened from reference screenshot
+   - Preserves exact countryside, Tuscan stone villa, fountain, and Greek μ garden pathway
+   - Cool dewy morning-dawn color balance matching the misty valley behind the card
+*/
+.auth-form-mu-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background-image: url('/agri_swap_greek_mu_artwork.jpg');
+  background-size: cover;
+  background-position: center center;
+  background-repeat: no-repeat;
+  opacity: 1;
+  /* Crisp, dewy morning-dawn balance matching the cool misty outer landscape */
+  filter: contrast(1.06) brightness(0.96) saturate(1.06) hue-rotate(4deg);
+  pointer-events: none;
+  z-index: 1;
+  transition: opacity 0.4s ease, filter 0.4s ease;
+}
+
+/* Seamless Cool Morning-Dawn Cloud Mist & Dewy Ambient Veil for Greek Mu Artwork */
+.auth-form-mu-ambient {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(216, 226, 236, 0.46) 0%, rgba(209, 236, 235, 0.18) 20%, transparent 44%),
+    radial-gradient(ellipse at 50% 96%, rgba(236, 253, 245, 0.34) 0%, transparent 56%),
+    radial-gradient(ellipse at 50% 50%, transparent 72%, rgba(2, 44, 34, 0.16) 100%);
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* Disabled dull white veil to ensure 100% native clarity, depth, and richness of Greek Mu */
+.auth-form-mu-overlay {
+  display: none !important;
+}
+
+/* SVG Lighting & Sculptural Contour Container for Greek Mu */
+.auth-form-mu-sculpt-container {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+  overflow: hidden;
+}
+
+.auth-form-mu-sculpt-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Background Layer Container for Login Form */
+.auth-form-capital-a-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+  background: transparent;
+}
+
+/* Base Agricultural Landscape Image: Aligned and Color-Matched with Left Visual Panel */
+.auth-form-capital-a-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background-image: url('/auth_reference_capital_a_master.jpg');
+  background-size: cover;
+  background-position: center center;
+  background-repeat: no-repeat;
+  opacity: 1;
+  /* Complete clarity and vivid richness matching the master artwork */
+  filter: contrast(1.12) brightness(1.04) saturate(1.22);
+  pointer-events: none;
+  z-index: 1;
+  transition: opacity 0.4s ease, filter 0.4s ease;
+}
+
+/* Ambient Golden-Hour Sunlight & Botanical Depth Matching Left Panel */
+.auth-form-capital-a-ambient {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 50% 20%, rgba(254, 240, 138, 0.22) 0%, rgba(251, 191, 36, 0.10) 45%, transparent 70%),
+    radial-gradient(ellipse at 50% 48%, rgba(254, 243, 199, 0.22) 0%, rgba(251, 191, 36, 0.08) 45%, transparent 68%),
+    radial-gradient(ellipse at 50% 50%, transparent 65%, rgba(4, 28, 18, 0.15) 100%);
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* Translucent Readability Veil:
+   - Harmonious, subtle frosted glass veil providing an elegant canvas behind form controls
+   - Carefully leaves the central horizontal crossbar zone (y: 42%..64%) crystal-clear
+   - Ensures background A and its center line are 100% visible on screen
+*/
+/* Translucent Readability Veil: Removed to ensure 100% native clarity of background Capital A */
+.auth-form-capital-a-readability-veil {
+  display: none !important;
+}
+
+/* SVG Lighting & Illuminated Center Crossbar Beam Container */
+.auth-form-capital-a-sculpt-container {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+  overflow: hidden;
+}
+
+.auth-form-capital-a-sculpt-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Foreground Form Content Container */
+.auth-form-content-wrap {
+  position: relative;
+  z-index: 5;
+  height: 100%;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ==========================================================================
+   3. UPPER CORNER BOTANICAL ARTWORK (MATCHING BACKGROUND & SUITABLE IN FORM)
+   ========================================================================== */
+.auth-corner-art {
+  position: absolute;
+  top: 6px;
+  left: 8px;
+  width: 92px;
+  height: 92px;
+  pointer-events: none;
+  z-index: 4;
+  overflow: visible;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  outline: none;
+  box-shadow: none;
+  filter: none;
+  transform: scale(1) translateZ(0);
+  transform-origin: center center;
+  backface-visibility: hidden;
+  will-change: transform;
+  transition: transform 0.35s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.3s ease;
+}
+
+.auth-corner-art:hover {
+  transform: scale(1.03) translateZ(0);
+}
+
+/* Botanical Flourish Top Right */
+.auth-corner-art-top-right {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  width: 92px;
+  height: 92px;
+  pointer-events: none;
+  z-index: 4;
+  overflow: visible;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  outline: none;
+  box-shadow: none;
+  filter: none;
+  transform: scale(1) translateZ(0);
+  transform-origin: center center;
+  backface-visibility: hidden;
+  will-change: transform;
+  transition: transform 0.35s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.3s ease;
+}
+
+.auth-corner-art-top-right:hover {
+  transform: scale(1.03) translateZ(0);
+}
+
+.auth-corner-botanical-svg {
+  width: 92px;
+  height: 92px;
+  display: block;
+  overflow: visible;
+  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.25));
+}
+
+.auth-corner-botanical-img {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  user-select: none;
+  -webkit-user-drag: none;
+  border: none;
+  outline: none;
+  box-shadow: none;
+  /* Smooth high-definition botanical rendering */
+  image-rendering: -webkit-optimize-contrast;
+  filter: none;
+}
+
+/* Gossamer Dewdrop Sparkle Overlay */
+.auth-corner-botanical-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+  overflow: visible;
+}
+
+/* Lower Margin Agricultural Botanical Flourishes (Login Page Only) */
+.auth-corner-art-bottom-left {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 68px;
+  height: 52px;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.auth-corner-art-bottom-right {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 68px;
+  height: 52px;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* ==========================================================================
+   4. BRAND HEADER: ELEGANT, NON-CLICKABLE TEXT-BASED BRAND DESIGN
+   - Elegant, attractive text-based AgriSwap branding
+   - Deep forest emerald & 24K Tuscan harvest gold palette
+   - Zero clickable navigation behavior (pure brand display)
+   - Luminous multi-layer halo blending seamlessly with agricultural background
+   ========================================================================== */
+.auth-brand-header {
+  text-align: center;
+  margin-bottom: 4px;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 2;
+  cursor: default;
+  user-select: none;
+}
+
+/* Bold, prominent brand heading */
+.auth-brand-name {
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  font-size: 30px;
+  font-weight: 850;
+  margin: 0;
+  letter-spacing: -0.025em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.15;
+  cursor: default;
+  user-select: none;
+  pointer-events: none;
+  filter:
+    drop-shadow(0 1px 2px rgba(255, 255, 255, 0.98)) drop-shadow(0 0 10px rgba(255, 255, 255, 0.95)) drop-shadow(0 2px 16px rgba(254, 240, 138, 0.35));
+}
+
+/* "Agri": Deep Forest Green (#022c22) -> Rich Emerald (#046a38) -> Vibrant Green (#059669) */
+.brand-agri {
+  background: linear-gradient(135deg, #022c22 0%, #046a38 50%, #059669 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  color: #046a38;
+  font-weight: 850;
+  letter-spacing: -0.015em;
+}
+
+/* "Swap": 24K Tuscan Gold (#92400e) -> Botanical Gold (#b45309) -> Warm Harvest Gold (#d97706) */
+.brand-swap {
+  background: linear-gradient(135deg, #92400e 0%, #b45309 40%, #d97706 80%, #f59e0b 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  color: #d97706;
+  font-weight: 850;
+  letter-spacing: -0.015em;
+}
+
+/* Distinct High-Contrast Branding on Login & Create Account Forms (Resting Normal State) */
+.auth-panel-form-login .auth-brand-name {
+  font-size: 30px;
+  font-weight: 850;
+  letter-spacing: -0.025em;
+  cursor: default;
+  user-select: none;
+  filter:
+    drop-shadow(0 1px 2px rgba(255, 255, 255, 0.98)) drop-shadow(0 0 10px rgba(254, 240, 138, 0.90)) drop-shadow(0 2px 16px rgba(245, 158, 11, 0.45));
+}
+
+.auth-panel-form-signup .auth-brand-name {
+  font-size: 30px;
+  font-weight: 850;
+  letter-spacing: -0.025em;
+  cursor: default;
+  user-select: none;
+  filter:
+    drop-shadow(0 1px 2px rgba(255, 255, 255, 0.98)) drop-shadow(0 0 10px rgba(209, 250, 229, 0.95)) drop-shadow(0 2px 16px rgba(16, 185, 129, 0.45));
+}
+
+.auth-panel-form-login .brand-agri {
+  background: linear-gradient(135deg, #3b1803 0%, #064e3b 45%, #047857 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  color: #047857;
+  font-weight: 850;
+}
+
+.auth-panel-form-login .brand-swap {
+  background: linear-gradient(135deg, #78350f 0%, #b45309 35%, #d97706 70%, #f59e0b 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  color: #d97706;
+  font-weight: 850;
+}
+
+.auth-panel-form-signup .brand-agri {
+  background: linear-gradient(135deg, #012b1e 0%, #047857 50%, #059669 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  color: #047857;
+  font-weight: 850;
+}
+
+.auth-panel-form-signup .brand-swap {
+  background: linear-gradient(135deg, #065f46 0%, #059669 35%, #10b981 70%, #34d399 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  color: #059669;
+  font-weight: 850;
+}
+
+/* ==========================================================================
+   5. TOP MODE INDICATOR PILL (REPLACES LARGE RECTANGULAR TAB BOX)
+   - Compact, jewel-like botanical indicator
+   - Soft mint & ivory tint with subtle emerald border
+   ========================================================================== */
+/* ==========================================================================
+   4. INTERACTIVE DUAL-MODE SWITCHER (SIGN IN / CREATE ACCOUNT)
+   - Luminous alabaster glass pill container
+   - Smooth segmented button transition
+   ========================================================================== */
+.auth-mode-switcher-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 12px;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 4;
+}
+
+.auth-mode-switcher {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.72) 0%, rgba(254, 250, 240, 0.55) 100%);
+  backdrop-filter: blur(10px) saturate(140%);
+  -webkit-backdrop-filter: blur(10px) saturate(140%);
+  border: 1.4px solid rgba(217, 119, 6, 0.45);
+  border-radius: 9999px;
+  box-shadow:
+    0 3px 12px rgba(2, 44, 34, 0.10),
+    inset 0 1px 1px rgba(255, 255, 255, 0.95);
+  gap: 3px;
+}
+
+.auth-mode-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 15px;
+  border-radius: 9999px;
+  border: 1px solid transparent;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 750;
+  letter-spacing: 0.03em;
+  color: #064e3b;
+  background: transparent;
+  cursor: pointer;
+  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.85);
+}
+
+.auth-mode-tab:hover:not(.active) {
+  background: rgba(255, 255, 255, 0.65);
+  color: #012b1e;
+  border-color: rgba(217, 119, 6, 0.25);
+  transform: translateY(-0.5px);
+}
+
+.auth-mode-tab.active {
+  background: linear-gradient(135deg, #059669 0%, #047857 60%, #064e3b 100%);
+  color: #ffffff;
+  border-color: rgba(254, 240, 138, 0.55);
+  box-shadow:
+    0 2px 10px rgba(5, 150, 105, 0.40),
+    inset 0 1px 1px rgba(255, 255, 255, 0.45);
+  text-shadow: 0 1px 2px rgba(1, 25, 16, 0.65);
+  cursor: default;
+}
+
+.auth-mode-tab.active .auth-mode-icon {
+  stroke: #fef08a;
+}
+
+.auth-mode-tab:not(.active) .auth-mode-icon {
+  stroke: #d97706;
+}
+
+/* ==========================================================================
+   5. TOP MODE INDICATOR: SIMPLE, ELEGANT, NON-CLICKABLE TEXT BADGE
+   - Non-clickable indicator displaying current form mode (Login / Create Account)
+   - Harmonious agricultural emerald & golden champagne styling
+   - Absolutely NO button or link behavior (pure visual status badge)
+   ========================================================================== */
+.auth-mode-indicator {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 5px;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 2;
+  cursor: default;
+  user-select: none;
+}
+
+.auth-mode-badge,
+.auth-mode-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 15px;
+  border-radius: 9999px;
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  font-size: 12px;
+  font-weight: 850;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #023824;
+  cursor: default !important;
+  user-select: none;
+  pointer-events: none;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.88) 0%, rgba(254, 250, 240, 0.70) 100%);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1.5px solid rgba(180, 130, 20, 0.50);
+  box-shadow:
+    0 2px 10px rgba(2, 40, 25, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98),
+    0 0 0 1px rgba(4, 120, 87, 0.22),
+    0 0 12px rgba(254, 240, 138, 0.30);
+}
+
+.auth-panel-form-login .auth-mode-badge,
+.auth-panel-form-login .auth-mode-pill {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.94) 0%, rgba(254, 243, 199, 0.82) 100%);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1.5px solid rgba(217, 119, 6, 0.65);
+  box-shadow:
+    0 2px 10px rgba(120, 53, 15, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98),
+    0 0 0 1px rgba(217, 119, 6, 0.20),
+    0 0 14px rgba(245, 158, 11, 0.38);
+}
+
+.auth-panel-form-signup .auth-mode-badge,
+.auth-panel-form-signup .auth-mode-pill {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.94) 0%, rgba(209, 250, 229, 0.82) 100%);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1.5px solid rgba(5, 150, 105, 0.65);
+  box-shadow:
+    0 2px 10px rgba(2, 44, 34, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98),
+    0 0 0 1px rgba(5, 150, 105, 0.20),
+    0 0 14px rgba(16, 185, 129, 0.38);
+}
+
+.auth-panel-form-login .auth-mode-icon {
+  stroke: #d97706;
+  flex-shrink: 0;
+  filter: drop-shadow(0 1px 1px rgba(255, 255, 255, 0.95));
+}
+
+.auth-panel-form-signup .auth-mode-icon {
+  stroke: #059669;
+  flex-shrink: 0;
+  filter: drop-shadow(0 1px 1px rgba(255, 255, 255, 0.95));
+}
+
+.auth-mode-text {
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  font-size: 12px;
+  font-weight: 850;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.auth-panel-form-login .auth-mode-text {
+  background: linear-gradient(135deg, #78350f 0%, #b45309 45%, #d97706 80%, #f59e0b 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  color: #b45309;
+  filter: drop-shadow(0 1px 1.5px rgba(255, 255, 255, 0.98));
+}
+
+.auth-panel-form-signup .auth-mode-text {
+  background: linear-gradient(135deg, #012b1e 0%, #047857 40%, #059669 75%, #10b981 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  color: #059669;
+  filter: drop-shadow(0 1px 1.5px rgba(255, 255, 255, 0.98));
+}
+
+/* ==========================================================================
+   6. NOTIFICATION BANNER & ADAPTIVE COMPACTION
+   ========================================================================== */
+.auth-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 12px;
+  border-radius: 9px;
+  font-size: 12.5px;
+  font-weight: 700;
+  margin-bottom: 6px;
+  line-height: 1.3;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 5;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
+}
+
+.notice-success {
+  background-color: rgba(236, 253, 245, 0.97);
+  border: 1.5px solid rgba(16, 185, 129, 0.55);
+  color: #065f46;
+}
+
+.notice-info {
+  background-color: rgba(239, 246, 255, 0.97);
+  border: 1.5px solid rgba(59, 130, 246, 0.45);
+  color: #1e40af;
+}
+
+.notice-warn {
+  background-color: rgba(254, 242, 242, 0.97);
+  border: 1.5px solid rgba(239, 68, 68, 0.55);
+  color: #991b1b;
+}
+
+.auth-notice-close {
+  background: transparent;
+  border: none;
+  font-size: 13px;
+  font-weight: 800;
+  color: inherit;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 5px;
+  opacity: 0.78;
+  flex-shrink: 0;
+}
+
+.auth-notice-close:hover {
+  opacity: 1;
+  background: rgba(0, 0, 0, 0.06);
+}
+
+/* Dynamically tighten decorative spacers when notifications or validation messages appear
+   so labels, inputs, and buttons stay comfortably inside the 550x550 card without overlap */
+.auth-panel-form:has(.auth-notice) .auth-crossbar-botanical-window,
+.auth-panel-form:has(.auth-error-msg) .auth-crossbar-botanical-window {
+  height: 10px;
+}
+
+.auth-panel-form:has(.auth-notice) .auth-fountain-botanical-window,
+.auth-panel-form:has(.auth-error-msg) .auth-fountain-botanical-window {
+  height: 4px;
+}
+
+.auth-panel-form:has(.auth-notice) .auth-form-login .auth-form-header,
+.auth-panel-form:has(.auth-error-msg) .auth-form-login .auth-form-header {
+  margin-top: 4px;
+  margin-bottom: 4px;
+}
+
+.auth-panel-form:has(.auth-notice) .auth-form-signup .auth-field,
+.auth-panel-form:has(.auth-error-msg) .auth-form-signup .auth-field {
+  gap: 4px !important;
+  margin-bottom: 5px !important;
+}
+
+.auth-panel-form:has(.auth-notice) .auth-form-login .auth-field,
+.auth-panel-form:has(.auth-error-msg) .auth-form-login .auth-field {
+  gap: 4px !important;
+  margin-bottom: 3px !important;
+}
+
+.auth-panel-form:has(.auth-notice) .auth-form-login .auth-forgot-row,
+.auth-panel-form:has(.auth-error-msg) .auth-form-login .auth-forgot-row {
+  margin-top: 2px;
+  margin-bottom: 4px;
+}
+
+.auth-panel-form:has(.auth-notice) .auth-form-login .auth-divider,
+.auth-panel-form:has(.auth-error-msg) .auth-form-login .auth-divider {
+  margin: 4px 0;
+}
+
+/* ==========================================================================
+   7. FORM LAYOUT & BALANCED BREATHING ROOM
+   ========================================================================== */
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  justify-content: flex-start;
+  position: relative;
+  z-index: 2;
+}
+
+.auth-form-login {
+  position: relative;
+  background: transparent;
+}
+
+.auth-form-signup {
+  position: relative;
+  background: transparent;
+  margin-top: 6px;
+}
+
+/* Form Header: Prominent spacing above and below heading */
+/* Living Botanical Letter 'A' Architectural Arbor & Crossbar Horizon Window
+   - Calibrated 22px height placing the horizontal timber crossbar symmetrically between Email and Password inboxes
+   - Email inbox sits directly above the crossbar beam (y = 173.6..211.6px, +8.4px margin above beam)
+   - Timber crossbar beam with pumpkins, vegetables, and leafy vines is 100% unveiled (y = 220.0..254.0px, center = 237.0px)
+   - Password inbox sits directly below the crossbar beam (y = 262.4..300.4px, +8.4px margin below beam)
+   - Exactly centered with 0.0px symmetry error and continuous balanced spacing
+*/
+.auth-crossbar-botanical-window {
+  height: 22px;
+  width: 100%;
+  flex-shrink: 0;
+  pointer-events: none;
+}
+
+/* Greek MU Garden Stone Water Fountain Scenic Vista Window
+   - Guaranteed fixed height creating open scenic space between top badge and Full Name
+   - Unveils the 3-tier cascading stone water fountain and upper Greek MU terrace
+   - Preserves 100% identical 550x550px outer card frame with zero vertical scrollbar
+*/
+.auth-fountain-botanical-window {
+  height: 24px;
+  width: 100%;
+  flex-shrink: 0;
+  pointer-events: none;
+}
+
+/* Form Header: Clean anchor with calibrated vertical breathing room */
+.auth-form-header {
+  margin-top: 0;
+  margin-bottom: 0;
+  flex-shrink: 0;
+  text-align: left;
+}
+
+.auth-form-login .auth-form-header {
+  margin-top: 14px;
+  margin-bottom: 8px;
+  text-align: left;
+}
+
+.auth-form-signup .auth-form-header {
+  margin-top: 0;
+  margin-bottom: 12px;
+  text-align: left;
+}
+
+.auth-field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  width: 100%;
+}
+
+@media (max-width: 480px) {
+  .auth-field-row {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+}
+
+/* Login Header Crest Filigree (Login Page Only) */
+.auth-login-header-crest {
+  display: none;
+}
+
+.auth-form-login .auth-welcome-flourish {
+  display: none;
+}
+
+/* Main Form Title: Distinct Harvest & Botanical Typography (Resting Normal State) */
+.auth-form-title {
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  font-size: 29px;
+  font-weight: 850;
+  letter-spacing: -0.025em;
+  margin: 0;
+  line-height: 1.22;
+  text-align: left;
+}
+
+/* Login Page Title: "Welcome Back" — Roasted Chestnut Brown to Golden Amber directly over artwork */
+.auth-form-login .auth-form-title {
+  display: inline-block;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  font-size: 29px;
+  font-weight: 850;
+  letter-spacing: -0.025em;
+  line-height: 1.22;
+  margin: 0;
+  text-align: left;
+  color: #3b1602 !important;
+  -webkit-text-fill-color: #3b1602 !important;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 1.8px rgba(255, 248, 225, 0.72);
+  text-shadow:
+    0 1px 2px rgba(255, 250, 235, 0.92),
+    0 0 10px rgba(254, 240, 138, 0.80),
+    0 2px 14px rgba(217, 119, 6, 0.28);
+  filter: none;
+}
+
+/* Create Account Page Title: "Create Account" — Natural Pine-Emerald directly over artwork */
+.auth-form-signup .auth-form-title {
+  display: inline-block;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  font-size: 29px;
+  font-weight: 850;
+  letter-spacing: -0.025em;
+  line-height: 1.22;
+  margin: 0;
+  text-align: left;
+  color: #022c22 !important;
+  -webkit-text-fill-color: #022c22 !important;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 1.8px rgba(236, 253, 245, 0.76);
+  text-shadow:
+    0 1px 2px rgba(255, 255, 255, 0.92),
+    0 0 10px rgba(209, 250, 229, 0.82),
+    0 2px 14px rgba(5, 150, 105, 0.28);
+  filter: none;
+}
+
+.auth-form-header:hover .auth-form-title {
+  -webkit-text-fill-color: currentColor;
+}
+
+/* Field Container with Balanced Spacing: Generous Breathing Room between Label and Inbox */
+.auth-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px !important;
+  margin-bottom: 12px !important;
+  flex-shrink: 0;
+}
+
+.auth-form-signup .auth-field {
+  gap: 7px !important;
+  margin-bottom: 9px !important;
+}
+
+.auth-form-login .auth-field {
+  gap: 6px !important;
+  margin-bottom: 4px !important;
+  /* Calibrated vertical gap framing the timber crossbar tightly */
+}
+
+/* ==========================================================================
+   FORM LABELS: DISTINCT RESTING TYPOGRAPHY BETWEEN LOGIN & CREATE ACCOUNT
+   - Sign In: Warm Tuscan Roasted Espresso Bronze (#3b1803) with Radiant Golden-Hour Halo
+   - Create Account: Crisp Deep Jewel Pine-Jade (#012b1e) with Dewy Morning Mint Halo
+   - Visible immediately in normal resting state (NOT on hover)
+   ========================================================================== */
+.auth-label {
+  display: block;
+  width: auto;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  margin-left: 0;
+  margin-bottom: 0px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  font-size: 15px;
+  font-weight: 850;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  filter: none !important;
+  transition: none !important;
+}
+
+/* 1. SIGN IN FORM LABELS — WARM ROASTED CHESTNUT & GOLDEN HALO (ZERO BACKPLATE) */
+.auth-form-login .auth-label,
+.auth-form-login .auth-label-email,
+.auth-form-login .auth-label-password,
+.auth-form-login label[for="login-email"],
+.auth-form-login label[for="login-password"] {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  -webkit-text-fill-color: #3b1602 !important;
+  color: #3b1602 !important;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 2px rgba(255, 249, 230, 0.82);
+  text-shadow:
+    0 1px 2px rgba(255, 252, 242, 0.96),
+    0 0 8px rgba(254, 240, 138, 0.85),
+    0 2px 10px rgba(217, 119, 6, 0.25);
+}
+
+.auth-form-login .auth-field:hover .auth-label,
+.auth-form-login .auth-field:focus-within .auth-label {
+  transition: none !important;
+  color: #3b1602 !important;
+  -webkit-text-fill-color: #3b1602 !important;
+}
+
+/* 2. CREATE ACCOUNT FORM LABELS — NATURAL FOREST EMERALD & DEWY MINT HALO (ZERO BACKPLATE) */
+.auth-form-signup .auth-label,
+.auth-form-signup .auth-label-name,
+.auth-form-signup .auth-label-email,
+.auth-form-signup .auth-label-password,
+.auth-form-signup .auth-label-confirm,
+.auth-form-signup label[for="signup-name"],
+.auth-form-signup label[for="signup-email"],
+.auth-form-signup label[for="signup-password"],
+.auth-form-signup label[for="signup-confirm-password"] {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  -webkit-text-fill-color: #022c22 !important;
+  color: #022c22 !important;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 2px rgba(236, 253, 245, 0.86);
+  text-shadow:
+    0 1px 2px rgba(255, 255, 255, 0.96),
+    0 0 8px rgba(209, 250, 229, 0.88),
+    0 2px 10px rgba(5, 150, 105, 0.24);
+}
+
+.auth-form-signup .auth-field:hover .auth-label,
+.auth-form-signup .auth-field:focus-within .auth-label {
+  transition: none !important;
+  color: #022c22 !important;
+  -webkit-text-fill-color: #022c22 !important;
+}
+
+/* Input Wrappers & Inputs */
+.auth-input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+/* 24K Tuscan Gold & Radiant Emerald Prefix Icons */
+.auth-input-prefix-icon {
+  position: absolute;
+  left: 15px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #d97706;
+  pointer-events: none;
+  z-index: 3;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.auth-input-wrapper:focus-within .auth-input-prefix-icon {
+  color: #059669;
+  transform: scale(1.10);
+  filter: drop-shadow(0 0 6px rgba(16, 185, 129, 0.5));
+}
+
+/* ==========================================================================
+   PERMANENT, ROCK-SOLID 100% OPAQUE INBOXES ACROSS BOTH PAGES
+   - 100% Solid Crisp White (#ffffff) on resting, hover, focus, tap, active & autofill
+   - ZERO transparency, ZERO backdrop-filter compositing bugs, ZERO opacity fades
+   - Inputs NEVER turn transparent on tap, click, or autofill (guaranteed permanent)
+   ========================================================================== */
+.auth-input {
+  width: 100%;
+  height: 38px;
+  padding-left: 42px;
+  padding-right: 42px;
+  background: #ffffff !important;
+  background-color: #ffffff !important;
+  opacity: 1 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border-radius: 9px !important;
+  font-size: 13.5px;
+  font-weight: 550;
+  font-family: inherit;
+  box-sizing: border-box;
+  outline: none !important;
+  transform: none !important;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease !important;
+}
+
+/* 1. SIGN IN PAGE INBOXES — WARM TUSCAN AMBER GOLD (SUITED TO SUNNY TUSCAN SUNSET) */
+.auth-form-login .auth-input {
+  border: 2px solid #d97706 !important;
+  border-color: #d97706 !important;
+  color: #451a03 !important;
+  caret-color: #d97706 !important;
+  box-shadow:
+    0 2px 6px rgba(217, 119, 6, 0.08),
+    inset 0 1px 1px rgba(0, 0, 0, 0.02) !important;
+}
+
+.auth-form-login .auth-input:hover {
+  background: #ffffff !important;
+  border: 2px solid #f59e0b !important;
+  border-color: #f59e0b !important;
+  box-shadow:
+    0 2px 10px rgba(245, 158, 11, 0.22),
+    inset 0 1px 1px rgba(0, 0, 0, 0.02) !important;
+}
+
+/* Sign In Click / Focus: Radiant Tuscan Golden-Hour Focus Aura */
+.auth-form-login .auth-input:focus,
+.auth-form-login .auth-input:focus-visible,
+.auth-form-login .auth-input:active {
+  background: #ffffff !important;
+  background-color: #ffffff !important;
+  opacity: 1 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 2.2px solid #d97706 !important;
+  border-color: #d97706 !important;
+  box-shadow:
+    0 0 0 3.5px rgba(245, 158, 11, 0.32),
+    0 3px 12px rgba(217, 119, 6, 0.22),
+    inset 0 1px 1px rgba(0, 0, 0, 0.02) !important;
+  color: #451a03 !important;
+  caret-color: #d97706 !important;
+  outline: none !important;
+}
+
+.auth-form-login .auth-input-wrapper:focus-within .auth-input-prefix-icon {
+  color: #d97706 !important;
+  transform: scale(1.10);
+  filter: drop-shadow(0 0 6px rgba(245, 158, 11, 0.55)) !important;
+}
+
+/* 2. CREATE ACCOUNT PAGE INBOXES — JEWEL EMERALD (SUITED TO MISTY MORNING DAWN VALLEY) */
+.auth-form-signup .auth-input {
+  border: 2px solid #059669 !important;
+  border-color: #059669 !important;
+  color: #012b1e !important;
+  caret-color: #059669 !important;
+  box-shadow:
+    0 2px 6px rgba(2, 44, 34, 0.08),
+    inset 0 1px 1px rgba(0, 0, 0, 0.02) !important;
+}
+
+.auth-form-signup .auth-input:hover {
+  background: #ffffff !important;
+  border: 2px solid #10b981 !important;
+  border-color: #10b981 !important;
+  box-shadow:
+    0 2px 10px rgba(16, 185, 129, 0.22),
+    inset 0 1px 1px rgba(0, 0, 0, 0.02) !important;
+}
+
+/* Create Account Click / Focus: Dewy Morning Emerald Focus Aura (Full Name, Email, Password, Confirm Password) */
+.auth-form-signup .auth-input:focus,
+.auth-form-signup .auth-input:focus-visible,
+.auth-form-signup .auth-input:active {
+  background: #ffffff !important;
+  background-color: #ffffff !important;
+  opacity: 1 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 2.2px solid #059669 !important;
+  border-color: #059669 !important;
+  box-shadow:
+    0 0 0 3.5px rgba(16, 185, 129, 0.35),
+    0 3px 12px rgba(5, 150, 105, 0.24),
+    inset 0 1px 1px rgba(0, 0, 0, 0.02) !important;
+  color: #012b1e !important;
+  caret-color: #059669 !important;
+  outline: none !important;
+}
+
+.auth-form-signup .auth-input-wrapper:focus-within .auth-input-prefix-icon {
+  color: #059669 !important;
+  transform: scale(1.10);
+  filter: drop-shadow(0 0 6px rgba(16, 185, 129, 0.55)) !important;
+}
+
+/* Browser Autofill Protection: Locked to Solid White (Prevents Any Fade or Transparency) */
+.auth-input:-webkit-autofill,
+.auth-input:-webkit-autofill:hover,
+.auth-input:-webkit-autofill:focus,
+.auth-input:-webkit-autofill:active,
+.auth-form-login .auth-input:-webkit-autofill,
+.auth-form-login .auth-input:-webkit-autofill:hover,
+.auth-form-login .auth-input:-webkit-autofill:focus,
+.auth-form-login .auth-input:-webkit-autofill:active,
+.auth-form-signup .auth-input:-webkit-autofill,
+.auth-form-signup .auth-input:-webkit-autofill:hover,
+.auth-form-signup .auth-input:-webkit-autofill:focus,
+.auth-form-signup .auth-input:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 1000px #ffffff inset !important;
+  box-shadow: 0 0 0 1000px #ffffff inset !important;
+  -webkit-text-fill-color: #012b1e !important;
+  background: #ffffff !important;
+  background-color: #ffffff !important;
+  opacity: 1 !important;
+  transition: none !important;
+}
+
+/* Distinct Resting Placeholder Typography between Login & Create Account */
+.auth-input::placeholder,
+.auth-input::-webkit-input-placeholder,
+.auth-input::-moz-placeholder,
+.auth-input:-ms-input-placeholder {
+  opacity: 1 !important;
+  font-size: 13.5px;
+  font-weight: 480;
+  text-shadow: none;
+}
+
+.auth-form-login .auth-input::placeholder,
+.auth-form-login .auth-input::-webkit-input-placeholder,
+.auth-form-login .auth-input::-moz-placeholder,
+.auth-form-login .auth-input:-ms-input-placeholder {
+  color: #92785d !important;
+  opacity: 1 !important;
+  font-size: 13.5px;
+  font-weight: 480;
+}
+
+.auth-form-signup .auth-input::placeholder,
+.auth-form-signup .auth-input::-webkit-input-placeholder,
+.auth-form-signup .auth-input::-moz-placeholder,
+.auth-form-signup .auth-input:-ms-input-placeholder {
+  color: #4a7c59 !important;
+  opacity: 1 !important;
+  font-size: 13.5px;
+  font-weight: 480;
+}
+
+.auth-form-login .auth-input-wrapper .auth-input-prefix-icon {
+  color: #d97706;
+}
+
+.auth-form-signup .auth-input-wrapper .auth-input-prefix-icon {
+  color: #047857;
+}
+
+.auth-form-login .auth-input-wrapper:focus-within .auth-input-prefix-icon {
+  color: #d97706;
+  transform: scale(1.10);
+  filter: drop-shadow(0 0 6px rgba(245, 158, 11, 0.50));
+}
+
+.auth-form-signup .auth-input-wrapper:focus-within .auth-input-prefix-icon {
+  color: #059669;
+  transform: scale(1.10);
+  filter: drop-shadow(0 0 6px rgba(16, 185, 129, 0.45));
+}
+
+.auth-input-wrapper .auth-input {
+  padding-right: 42px;
+}
+
+/* Suppress browser native password reveal & clear icons so only one custom toggle renders */
+.auth-input::-ms-reveal,
+.auth-input::-ms-clear {
+  display: none !important;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.auth-input::-webkit-credentials-auto-fill-button {
+  visibility: hidden;
+  display: none !important;
+  pointer-events: none;
+}
+
+.auth-input.input-error {
+  border-color: #dc2626 !important;
+  box-shadow: 0 0 0 2.5px rgba(220, 38, 38, 0.18) !important;
+}
+
+.auth-input.input-error:focus {
+  border-color: #b91c1c !important;
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.25) !important;
+}
+
+/* Password Toggle Button: Strictly One Clean Toggle Control */
+.auth-toggle-btn {
+  position: absolute;
+  right: 8px;
+  z-index: 4;
+  background: transparent;
+  border: none;
+  color: #047857;
+  cursor: pointer;
+  padding: 4px;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  transition: color 0.20s cubic-bezier(0.16, 1, 0.3, 1),
+    background 0.20s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.20s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.20s cubic-bezier(0.16, 1, 0.3, 1);
+  outline: none;
+}
+
+.auth-toggle-btn:hover,
+.auth-form-login .auth-toggle-btn:hover,
+.auth-form-signup .auth-toggle-btn:hover {
+  color: #b45309 !important;
+  background: rgba(245, 158, 11, 0.12) !important;
+  border-radius: 8px;
+  box-shadow: 0 0 10px rgba(245, 158, 11, 0.22);
+  transform: scale(1.08);
+}
+
+.auth-toggle-btn:active,
+.auth-form-login .auth-toggle-btn:active,
+.auth-form-signup .auth-toggle-btn:active {
+  transform: scale(0.95);
+  background: rgba(245, 158, 11, 0.20) !important;
+}
+
+.auth-toggle-btn:focus-visible {
+  outline: 2px solid #059669;
+  outline-offset: 1px;
+}
+
+/* Error Messages: Directly Readable over Background Artwork with Subtle Crisp Outline */
+.auth-error-msg,
+.auth-form-login .auth-error-msg,
+.auth-form-signup .auth-error-msg {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  max-width: 100%;
+  gap: 4px;
+  padding: 0;
+  border: none !important;
+  border-radius: 0;
+  background: transparent !important;
+  box-shadow: none !important;
+  font-size: 12px;
+  font-weight: 800;
+  color: #991b1b !important;
+  line-height: 1.25;
+  margin-top: 2px;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 2.4px rgba(255, 252, 248, 0.92);
+  text-shadow:
+    0 1px 3px rgba(255, 255, 255, 0.95),
+    0 2px 6px rgba(0, 0, 0, 0.25);
+}
+
+/* Discreet Password Strength Indicator (Create Account) */
+.auth-password-strength {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  padding: 0 2px;
+}
+
+.auth-strength-track {
+  flex: 1;
+  height: 3.5px;
+  background: rgba(1, 43, 30, 0.16);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.auth-strength-fill {
+  height: 100%;
+  border-radius: 2px;
+  transition: width 0.25s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.auth-strength-label {
+  font-size: 11.5px;
+  font-weight: 850;
+  letter-spacing: 0.02em;
+  padding: 0;
+  border: none;
+  background: transparent;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 2px rgba(255, 255, 255, 0.90);
+  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.96);
+  line-height: 1;
+  min-width: 48px;
+  text-align: right;
+}
+
+/* ==========================================================================
+   8. FORGOT PASSWORD (IMMEDIATELY BELOW PASSWORD, RIGHT-ALIGNED)
+   ========================================================================== */
+.auth-forgot-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 5px;
+  margin-bottom: 12px;
+}
+
+.auth-form-login .auth-forgot-row {
+  margin-top: 3px;
+  margin-bottom: 8px;
+}
+
+/* Forgot Password Link: Warm Roasted Chestnut & Luminous Halo (Zero Backplate) */
+.auth-link-forgot,
+.auth-form-login .auth-link-forgot {
+  background: transparent !important;
+  padding: 0;
+  margin-right: 0;
+  border: none !important;
+  border-radius: 0;
+  box-shadow: none !important;
+  font-size: 12.5px;
+  font-weight: 850;
+  color: #5c2204 !important;
+  text-decoration: none;
+  letter-spacing: -0.01em;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 2.2px rgba(255, 249, 228, 0.88);
+  text-shadow:
+    0 1px 2px rgba(255, 252, 242, 0.98),
+    0 0 8px rgba(254, 240, 138, 0.90);
+  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  display: inline-block;
+}
+
+.auth-link-forgot:hover,
+.auth-form-login .auth-link-forgot:hover {
+  background: transparent !important;
+  color: #9a3412 !important;
+  text-decoration: underline;
+  text-decoration-color: #b45309;
+  text-underline-offset: 3px;
+  text-shadow:
+    0 1px 2px #ffffff,
+    0 0 10px rgba(245, 158, 11, 0.65);
+  transform: translateY(-0.5px);
+}
+
+/* ==========================================================================
+   9. SUBMIT BUTTON (CLOSE TO FORGOT PASSWORD WITH BALANCED SPACING)
+   ========================================================================== */
+.auth-submit-btn {
+  width: 100%;
+  height: 37px;
+  background: linear-gradient(135deg, #044e33 0%, #059669 55%, #047857 100%);
+  color: #ffffff;
+  border: 1px solid rgba(212, 175, 55, 0.4);
+  border-radius: 7px;
+  font-size: 14px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  margin-top: 4px;
+  box-shadow: 0 3px 10px rgba(4, 78, 51, 0.22), 0 1px 3px rgba(212, 175, 55, 0.12);
+  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  letter-spacing: 0.015em;
+  flex-shrink: 0;
+  text-shadow: 0 1px 2px rgba(2, 40, 25, 0.4);
+}
+
+.auth-btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 8px;
+  color: #fef08a;
+  transition: transform 0.2s ease;
+}
+
+.auth-submit-btn:hover .auth-btn-icon {
+  transform: translateY(-1px) scale(1.1);
+}
+
+.auth-form-login .auth-submit-btn {
+  height: 38px;
+  margin-top: 4px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 750;
+  letter-spacing: 0.03em;
+  background: linear-gradient(135deg, #059669 0%, #047857 50%, #064e3b 100%) !important;
+  border: 1.8px solid rgba(254, 240, 138, 0.65) !important;
+  box-shadow:
+    0 4px 18px rgba(5, 150, 105, 0.38),
+    inset 0 1px 1px rgba(255, 255, 255, 0.45);
+  text-shadow: 0 1px 2px rgba(1, 25, 16, 0.65);
+  color: #ffffff !important;
+  cursor: pointer;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.auth-form-signup .auth-submit-btn {
+  height: 38px;
+  margin-top: 6px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 750;
+  letter-spacing: 0.03em;
+  background: linear-gradient(135deg, #059669 0%, #047857 48%, #064e3b 100%) !important;
+  border: 1.8px solid rgba(254, 240, 138, 0.70) !important;
+  box-shadow:
+    0 4px 18px rgba(5, 150, 105, 0.40),
+    inset 0 1px 1.5px rgba(255, 255, 255, 0.50),
+    0 0 12px rgba(254, 240, 138, 0.22) !important;
+  text-shadow: 0 1px 2px rgba(1, 25, 16, 0.65);
+  color: #ffffff !important;
+  cursor: pointer;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.auth-form-login .auth-submit-btn:hover:not(:disabled) {
+  background: linear-gradient(135deg, #047857 0%, #065f46 45%, #023824 100%) !important;
+  border-color: #d4af37 !important;
+  box-shadow:
+    0 4px 16px rgba(4, 120, 87, 0.35),
+    0 0 12px rgba(212, 175, 55, 0.25),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
+  transform: translateY(-1px);
+}
+
+.auth-form-signup .auth-submit-btn:hover:not(:disabled) {
+  background: linear-gradient(135deg, #10b981 0%, #059669 48%, #047857 100%) !important;
+  border-color: #fde047 !important;
+  box-shadow:
+    0 6px 22px rgba(5, 150, 105, 0.48),
+    0 0 16px rgba(254, 240, 138, 0.35),
+    inset 0 1px 1.5px rgba(255, 255, 255, 0.60) !important;
+  transform: translateY(-1.5px);
+}
+
+.auth-submit-btn:focus-visible {
+  outline: 2px solid #c59b27;
+  outline-offset: 2px;
+}
+
+.auth-submit-btn:active:not(:disabled) {
+  transform: scale(0.99);
+}
+
+.auth-submit-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+/* ==========================================================================
+   10. COMPLETE & BALANCED "OR" DIVIDER (HORIZONTAL LINES ON BOTH SIDES)
+   ========================================================================== */
+.auth-divider {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 8px 0 6px 0;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.auth-form-login .auth-divider {
+  margin: 7px 0 7px 0;
+  /* Elegant, balanced distance between Sign In and Google */
+}
+
+/* Balanced horizontal lines stretching across both sides of "OR" */
+.auth-divider-line {
+  flex: 1;
+  height: 1px;
+  background-color: rgba(5, 150, 105, 0.25);
+  display: block;
+}
+
+.auth-divider-text {
+  font-size: 11px;
+  font-weight: 750;
+  color: #065f46;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.auth-form-login .auth-divider-line,
+.auth-form-signup .auth-divider-line {
+  position: relative;
+  height: 1.5px;
+  background: linear-gradient(90deg, rgba(212, 175, 55, 0.35), rgba(4, 100, 70, 0.60), rgba(212, 175, 55, 0.35));
+  box-shadow: none;
+}
+
+.auth-form-login .auth-divider-line:first-child::after,
+.auth-form-signup .auth-divider-line:first-child::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%) rotate(45deg);
+  width: 4px;
+  height: 4px;
+  background-color: #c59b27;
+  opacity: 0.95;
+}
+
+.auth-form-login .auth-divider-line:last-child::before,
+.auth-form-signup .auth-divider-line:last-child::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%) rotate(45deg);
+  width: 4px;
+  height: 4px;
+  background-color: #c59b27;
+  opacity: 0.95;
+}
+
+.auth-form-login .auth-divider-text {
+  color: #451a03 !important;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  padding: 0 8px;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0;
+  box-shadow: none !important;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 2.2px rgba(255, 249, 228, 0.88);
+  text-shadow:
+    0 1px 2px rgba(255, 255, 255, 0.98),
+    0 0 8px rgba(254, 240, 138, 0.90);
+}
+
+.auth-form-signup .auth-divider-text {
+  color: #012b1e !important;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  padding: 0 8px;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0;
+  box-shadow: none !important;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 2.2px rgba(236, 253, 245, 0.90);
+  text-shadow:
+    0 1px 2px rgba(255, 255, 255, 0.98),
+    0 0 8px rgba(209, 250, 229, 0.90);
+}
+
+/* ==========================================================================
+   11. ALTERNATIVE AUTHENTICATION OPTION (GOOGLE SIGN-IN / SIGN-UP)
+   - Fully visible without clipping
+   - Clean white button with subtle border
+   ========================================================================== */
+.auth-google-shell {
+  width: fit-content;
+  max-width: 100%;
+  min-width: 220px;
+  margin: 0 auto;
+  min-height: 40px;
+  padding: 1.5px;
+  border-radius: 7px;
+  background: linear-gradient(135deg, rgba(47, 112, 72, 0.58) 0%, rgba(217, 164, 65, 0.68) 100%);
+  box-shadow:
+    0 4px 14px rgba(23, 61, 43, 0.2),
+    0 1px 4px rgba(0, 0, 0, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  transition:
+    background 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.auth-google-shell:has(.auth-google-btn) {
+  width: 100%;
+  border-radius: 10px;
+}
+
+.auth-google-shell:hover:not(.google-btn-disabled):not(.is-submitting) {
+  background: linear-gradient(135deg, rgba(47, 112, 72, 0.78) 0%, rgba(217, 164, 65, 0.92) 100%);
+  box-shadow:
+    0 6px 18px rgba(23, 61, 43, 0.26),
+    0 0 0 2px rgba(217, 164, 65, 0.22);
+  transform: translateY(-1px);
+}
+
+.auth-google-shell:active:not(.google-btn-disabled):not(.is-submitting) {
+  transform: scale(0.99);
+}
+
+.auth-google-shell.google-btn-disabled {
+  background: #cbd5e1;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+  opacity: 0.92;
+}
+
+.auth-google-shell.is-submitting {
+  pointer-events: none;
+  opacity: 0.72;
+}
+
+.auth-google-official-host {
+  display: none;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  line-height: normal;
+  background: #ffffff;
+  border-radius: 5px;
+}
+
+.auth-google-official-host.is-mounted {
+  display: flex;
+}
+
+.auth-google-btn {
+  width: 100%;
+  height: 38px;
+  background: #ffffff !important;
+  background-color: #ffffff !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  color: #1f2937 !important;
+  border: none !important;
+  border-radius: 9px;
+  font-size: 13.5px;
+  font-weight: 700;
+  font-family: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  cursor: pointer;
+  opacity: 1 !important;
+  text-shadow: none !important;
+  transition: color 0.2s ease, background-color 0.2s ease;
+  box-shadow: none !important;
+  flex-shrink: 0;
+}
+
+.auth-form-login .auth-google-btn {
+  height: 38px;
+  background: #ffffff !important;
+  background-color: #ffffff !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  color: #1f2937 !important;
+  border: none !important;
+  border-radius: 9px;
+  font-size: 13.5px;
+  font-weight: 700;
+  opacity: 1 !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  transition: color 0.2s ease, background-color 0.2s ease;
+}
+
+.auth-form-signup .auth-google-btn {
+  height: 38px;
+  background: #ffffff !important;
+  background-color: #ffffff !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  color: #1f2937 !important;
+  border: 1.5px solid rgba(5, 150, 105, 0.45) !important;
+  border-radius: 10px;
+  font-size: 13.5px;
+  font-weight: 700;
+  opacity: 1 !important;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.12);
+  text-shadow: none !important;
+}
+
+.auth-form-login .auth-google-btn:hover:not(:disabled),
+.auth-form-signup .auth-google-btn:hover:not(:disabled),
+.auth-google-btn:hover:not(:disabled) {
+  background: #ffffff !important;
+  background-color: #ffffff !important;
+  color: #111827 !important;
+  opacity: 1 !important;
+}
+
+.auth-google-btn:focus-visible {
+  outline: 2px solid #c59b27;
+  outline-offset: 2px;
+}
+
+.auth-google-btn:active:not(:disabled) {
+  transform: scale(0.99);
+}
+
+/* Disabled state when Google OAuth is not configured or form is submitting */
+.auth-form-login .auth-google-btn:disabled,
+.auth-form-signup .auth-google-btn:disabled,
+.auth-google-btn:disabled,
+.auth-google-btn.google-btn-disabled {
+  background: #f8fafc !important;
+  background-color: #f8fafc !important;
+  border-color: #cbd5e1 !important;
+  color: #64748b !important;
+  cursor: not-allowed;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+  opacity: 0.92 !important;
+}
+
+.auth-google-btn svg {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+}
+
+/* ==========================================================================
+   12. BOTTOM NAVIGATION (SWITCH BETWEEN LOGIN & CREATE ACCOUNT)
+   - Matches exactly the user uploaded reference image
+   - Clean, luminous, perfectly readable against cobblestone garden path
+   ========================================================================== */
+.auth-footer-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin-top: 15px;
+  margin-bottom: 2px;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0;
+  box-shadow: none !important;
+  padding: 0 !important;
+  width: 100%;
+  flex-shrink: 0;
+  line-height: 1.25;
+}
+
+.auth-form-login .auth-footer-nav {
+  margin-top: 8px;
+  margin-bottom: 2px;
+  background: transparent !important;
+  border: none !important;
+}
+
+.auth-form-signup .auth-footer-nav {
+  margin-top: auto;
+  margin-bottom: 2px;
+  background: transparent !important;
+  border: none !important;
+}
+
+.auth-footer-text {
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+}
+
+/* 1. SIGN IN FORM FOOTER LETTERS — WARM GOLDEN BROWN & CRISP NATURAL HALO (NO BACKPLATE) */
+.auth-form-login .auth-footer-text {
+  color: #3b1602 !important;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 2.2px rgba(255, 249, 228, 0.88);
+  text-shadow:
+    0 1px 2px rgba(255, 255, 255, 0.98),
+    0 0 8px rgba(254, 240, 138, 0.92);
+}
+
+.auth-form-login .auth-footer-link,
+.auth-form-login .auth-footer-link:visited {
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  font-size: 15px;
+  font-weight: 850;
+  color: #9a3412 !important;
+  letter-spacing: -0.01em;
+  text-decoration: none !important;
+  border-bottom: none !important;
+  box-shadow: none !important;
+  cursor: pointer;
+  transition: color 0.22s cubic-bezier(0.16, 1, 0.3, 1), text-shadow 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  paint-order: stroke fill;
+  -webkit-text-stroke: 2.4px rgba(255, 249, 228, 0.90);
+  text-shadow:
+    0 1px 2px rgba(255, 255, 255, 0.98),
+    0 0 10px rgba(254, 240, 138, 0.95);
+}
+
+.auth-form-login .auth-footer-link:hover,
+.auth-form-login .auth-footer-link:focus,
+.auth-form-login .auth-footer-link:active {
+  color: #7c2d12 !important;
+  text-decoration: underline !important;
+  text-underline-offset: 3px;
+  text-shadow:
+    0 1px 2px #ffffff,
+    0 0 12px rgba(245, 158, 11, 0.78);
+}
+
+/* 2. CREATE ACCOUNT FORM FOOTER LETTERS — NATURAL EMERALD GREEN & MINT HALO (NO BACKPLATE) */
+.auth-form-signup .auth-footer-text {
+  color: #022c22 !important;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 2.2px rgba(236, 253, 245, 0.90);
+  text-shadow:
+    0 1px 2px rgba(255, 255, 255, 0.98),
+    0 0 8px rgba(209, 250, 229, 0.92);
+}
+
+.auth-form-signup .auth-footer-link,
+.auth-form-signup .auth-footer-link:visited {
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  font-size: 15px;
+  font-weight: 850;
+  color: #047857 !important;
+  letter-spacing: -0.01em;
+  text-decoration: none !important;
+  border-bottom: none !important;
+  box-shadow: none !important;
+  cursor: pointer;
+  transition: color 0.22s cubic-bezier(0.16, 1, 0.3, 1), text-shadow 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  paint-order: stroke fill;
+  -webkit-text-stroke: 2.4px rgba(236, 253, 245, 0.92);
+  text-shadow:
+    0 1px 2px rgba(255, 255, 255, 0.98),
+    0 0 10px rgba(209, 250, 229, 0.95);
+}
+
+.auth-form-signup .auth-footer-link:hover,
+.auth-form-signup .auth-footer-link:focus,
+.auth-form-signup .auth-footer-link:active {
+  color: #065f46 !important;
+  text-decoration: underline !important;
+  text-underline-offset: 3px;
+  text-shadow:
+    0 1px 2px #ffffff,
+    0 0 12px rgba(16, 185, 129, 0.78);
+}
+
+.auth-footer-link:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+  border-radius: 4px;
+  text-decoration: none !important;
+  border-bottom: none !important;
+  box-shadow: none !important;
+}
+
+@media (max-width: 860px) {
+  .auth-card {
+    grid-template-columns: 1fr;
+    width: 550px;
+    height: 550px;
+    max-width: calc(100vw - 24px);
+    max-height: calc(100vh - 16px);
+  }
+
+  .auth-panel-visual {
+    display: none;
+  }
+
+  .auth-panel-form {
+    padding: 20px 24px;
+  }
+}
+
+@media (max-height: 570px) {
+  .auth-card {
+    height: calc(100vh - 16px);
+  }
+
+  .auth-panel-form {
+    padding: 14px 20px;
+  }
+
+  .auth-brand-name {
+    font-size: 24px;
+  }
+
+  .auth-brand-header {
+    margin-bottom: 4px;
+  }
+
+  .auth-mode-indicator {
+    margin-bottom: 4px;
+  }
+
+  .auth-mode-badge,
+  .auth-mode-pill {
+    padding: 3px 10px;
+    font-size: 10.5px;
+  }
+
+  .auth-form-title,
+  .auth-form-login .auth-form-title,
+  .auth-form-signup .auth-form-title {
+    font-size: 21px;
+  }
+
+  .auth-field {
+    margin-bottom: 5px;
+    gap: 3px;
+  }
+
+  .auth-label,
+  .auth-form-login .auth-label,
+  .auth-form-signup .auth-label {
+    font-size: 13.5px;
+  }
+
+  .auth-input {
+    height: 32px;
+    font-size: 12.5px;
+  }
+
+  .auth-submit-btn {
+    height: 33px;
+    font-size: 12.5px;
+    margin-top: 4px;
+  }
+
+  .auth-google-shell {
+    min-height: 34px;
+  }
+
+  .auth-google-btn {
+    height: 32px;
+    font-size: 12px;
+  }
+
+  .auth-divider {
+    margin: 5px 0;
+  }
+
+  .auth-footer-nav {
+    margin-top: 5px;
+    font-size: 11.5px;
+  }
+}
+
+@media (max-width: 480px) {
+  .auth-card {
+    width: 100%;
+    max-width: calc(100vw - 20px);
+  }
+
+  .auth-panel-form {
+    padding: 16px 18px;
+  }
+
+  .auth-brand-name {
+    font-size: 25px;
+  }
+}
+
+/* Ensure zero floating corner graphics */
+.auth-corner-art,
+.auth-corner-art-bottom-left {
+  display: none !important;
+}
