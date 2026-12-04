@@ -27,8 +27,13 @@ async function authenticateToken(req, res, next) {
         });
     }
 
-    const jwtSecret = process.env.JWT_SECRET;
-    if (!jwtSecret || !jwtSecret.trim()) {
+    const rawJwtSecret = typeof process.env.JWT_SECRET === "string" ? process.env.JWT_SECRET.trim() : "";
+    const jwtSecret =
+        (rawJwtSecret.startsWith('"') && rawJwtSecret.endsWith('"')) ||
+        (rawJwtSecret.startsWith("'") && rawJwtSecret.endsWith("'"))
+            ? rawJwtSecret.slice(1, -1).trim()
+            : rawJwtSecret;
+    if (!jwtSecret) {
         return res.status(500).json({
             success: false,
             message: "JWT authentication is not configured on the server."

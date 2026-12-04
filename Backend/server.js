@@ -106,6 +106,21 @@ const server = app.listen(PORT, HOST, () => {
     console.log(`   Health Check: http://localhost:${PORT}/api/health`);
     console.log(`====================================================`);
 
+    const hasMongo = Boolean(process.env.MONGO_URI && process.env.MONGO_URI.trim());
+    const hasJwt = Boolean(process.env.JWT_SECRET && process.env.JWT_SECRET.trim());
+    const hasGoogleClient = Boolean(
+        (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_ID.trim()) ||
+        (process.env.GOOGLE_OAUTH_CLIENT_ID && process.env.GOOGLE_OAUTH_CLIENT_ID.trim()) ||
+        (process.env.VITE_GOOGLE_CLIENT_ID && process.env.VITE_GOOGLE_CLIENT_ID.trim())
+    );
+    if (!hasMongo || !hasJwt || !hasGoogleClient) {
+        console.warn(
+            `⚠️ [AUTH CONFIG] Missing server env vars -> MONGO_URI=${hasMongo}, JWT_SECRET=${hasJwt}, GOOGLE_CLIENT_ID=${hasGoogleClient}`
+        );
+    } else {
+        console.log("[AUTH CONFIG] MongoDB URI, JWT_SECRET, and GOOGLE_CLIENT_ID are configured.");
+    }
+
     const stats = getCacheStats();
     if (stats.totalPersistentQueries > 0) {
         console.log(`[AGRI-SWAP] Historical price storage ready: ${stats.totalPersistentQueries} queries permanently persisted. Daily auto-refresh is disabled.`);

@@ -34,12 +34,30 @@ let cachedGoogleClient = null;
 let cachedGoogleClientId = null;
 
 /**
- * Resolves configured Google OAuth Client ID or returns null if unset.
+ * Trims an environment variable string and strips matching surrounding quotes.
+ */
+function sanitizeEnvValue(raw) {
+    if (typeof raw !== "string") {
+        return "";
+    }
+    const trimmed = raw.trim();
+    if (
+        (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+        (trimmed.startsWith("'") && trimmed.endsWith("'"))
+    ) {
+        return trimmed.slice(1, -1).trim();
+    }
+    return trimmed;
+}
+
+/**
+ * Resolves configured Google OAuth Client ID (supporting fallback env aliases) or returns null if unset.
  */
 function getGoogleClientId() {
-    const clientId = typeof process.env.GOOGLE_CLIENT_ID === "string"
-        ? process.env.GOOGLE_CLIENT_ID.trim()
-        : "";
+    const clientId =
+        sanitizeEnvValue(process.env.GOOGLE_CLIENT_ID) ||
+        sanitizeEnvValue(process.env.GOOGLE_OAUTH_CLIENT_ID) ||
+        sanitizeEnvValue(process.env.VITE_GOOGLE_CLIENT_ID);
     return clientId || null;
 }
 
@@ -58,13 +76,11 @@ function getGoogleOAuthClient(clientId) {
  * Resolves JWT signing configuration or returns null if JWT_SECRET is missing.
  */
 function getJwtConfig() {
-    const secret = typeof process.env.JWT_SECRET === "string" ? process.env.JWT_SECRET.trim() : "";
+    const secret = sanitizeEnvValue(process.env.JWT_SECRET);
     if (!secret) {
         return null;
     }
-    const expiresIn = (typeof process.env.JWT_EXPIRES_IN === "string" && process.env.JWT_EXPIRES_IN.trim())
-        ? process.env.JWT_EXPIRES_IN.trim()
-        : "7d";
+    const expiresIn = sanitizeEnvValue(process.env.JWT_EXPIRES_IN) || "7d";
     return { secret, expiresIn };
 }
 
@@ -494,6 +510,7 @@ async function googleLogin(req, res) {
 
         const googleClientId = getGoogleClientId();
         if (!googleClientId) {
+            console.warn("⚠️ [AUTH] Google Sign-In rejected: GOOGLE_CLIENT_ID is missing in server environment.");
             return res.status(500).json({
                 success: false,
                 message: "Google Sign-In is not configured on the server."
@@ -602,5 +619,6 @@ module.exports = {
     signup,
     login,
     googleLogin,
-    getCurrentUser
+    getCurrentUser,
+    getGoogleClientId
 };
